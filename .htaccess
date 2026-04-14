@@ -1,0 +1,28 @@
+# Activar el motor de reescritura
+RewriteEngine On
+
+# Prevenir listado de directorios
+Options -Indexes
+
+# Redirigir a index.php para URLs amigables
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+
+# Proteger archivos sensibles
+<FilesMatch "\.(sql|log|ini|conf)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Prevenir acceso a archivos ocultos
+RedirectMatch 404 /\..*$
+
+# Configurar página de error personalizada
+ErrorDocument 404 /ferreteria/views/errors/404.php
+ErrorDocument 403 /ferreteria/views/errors/403.php
+
+# Configurar caché para archivos estáticos
+<FilesMatch "\.(css|js|jpg|jpeg|png|gif|ico)$">
+    Header set Cache-Control "max-age=2592000, public"
+</FilesMatch>

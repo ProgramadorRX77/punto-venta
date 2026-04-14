@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prueba POST API</title>
+</head>
+<body>
+    <h1>Prueba de API de Ventas</h1>
+    <button onclick="testAPI()">Probar API</button>
+    <pre id="resultado"></pre>
+
+    <script>
+        function testAPI() {
+            const data = {
+                action: 'process_sale',
+                data: {
+                    client_id: null,
+                    payment_method: 'cash',
+                    items: [
+                        {
+                            product_id: 4,
+                            quantity: 1,
+                            price: 1000,
+                            subtotal: 1000
+                        }
+                    ]
+                }
+            };
+            
+            fetch('/practicas/ferreteria/api/pos_api.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('resultado').innerText = JSON.stringify(data, null, 2);
+            })
+            .catch(error => {
+                document.getElementById('resultado').innerText = 'Error: ' + error.message;
+            });
+        }
+    </script>
+</body>
+</html>
