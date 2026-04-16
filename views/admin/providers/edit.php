@@ -66,21 +66,21 @@ include_once __DIR__ . '/../../../includes/header.php';
                 </div>
 
                 <?php if ($error): ?>
-                    <div class="alert alert-danger">
-                        <i class="fas fa-exclamation-circle"></i>
-                        <div class="alert-content">
-                            <strong>Error:</strong> <?php echo $error; ?>
-                        </div>
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <div class="alert-content">
+                        <strong>Error:</strong> <?php echo $error; ?>
                     </div>
+                </div>
                 <?php endif; ?>
 
                 <?php if ($success): ?>
-                    <div class="alert alert-success">
-                        <i class="fas fa-check-circle"></i>
-                        <div class="alert-content">
-                            <strong>¡Éxito!</strong> <?php echo $success; ?>
-                        </div>
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle"></i>
+                    <div class="alert-content">
+                        <strong>¡Éxito!</strong> <?php echo $success; ?>
                     </div>
+                </div>
                 <?php endif; ?>
 
                 <form method="POST" action="" class="provider-form">
@@ -97,15 +97,9 @@ include_once __DIR__ . '/../../../includes/header.php';
                                     <i class="fas fa-id-card"></i>
                                     RNC <span class="required">*</span>
                                 </label>
-                                <input type="text"
-                                    id="rnc"
-                                    name="rnc"
-                                    class="form-control"
-                                    value="<?php echo htmlspecialchars($provider['rnc']); ?>"
-                                    maxlength="11"
-                                    pattern="[0-9]{11}"
-                                    placeholder="Ej: 12345678901"
-                                    required>
+                                <input type="text" id="rnc" name="rnc" class="form-control"
+                                    value="<?php echo htmlspecialchars($provider['rnc']); ?>" maxlength="11"
+                                    pattern="[0-9]{11}" placeholder="Ej: 12345678901" required>
                                 <small class="form-hint">Ingrese los 11 dígitos del RNC</small>
                             </div>
 
@@ -114,13 +108,9 @@ include_once __DIR__ . '/../../../includes/header.php';
                                     <i class="fas fa-store"></i>
                                     Nombre de la Empresa <span class="required">*</span>
                                 </label>
-                                <input type="text"
-                                    id="company_name"
-                                    name="company_name"
-                                    class="form-control"
+                                <input type="text" id="company_name" name="company_name" class="form-control"
                                     value="<?php echo htmlspecialchars($provider['company_name']); ?>"
-                                    placeholder="Ej: Ferretería Central SRL"
-                                    required>
+                                    placeholder="Ej: Punto de Venta Central SRL" required>
                             </div>
 
                             <div class="form-group">
@@ -128,10 +118,7 @@ include_once __DIR__ . '/../../../includes/header.php';
                                     <i class="fas fa-map-marker-alt"></i>
                                     Dirección
                                 </label>
-                                <textarea id="address"
-                                    name="address"
-                                    class="form-control"
-                                    rows="4"
+                                <textarea id="address" name="address" class="form-control" rows="4"
                                     placeholder="Dirección completa de la empresa"><?php echo htmlspecialchars($provider['address']); ?></textarea>
                             </div>
                         </div>
@@ -148,10 +135,7 @@ include_once __DIR__ . '/../../../includes/header.php';
                                     <i class="fas fa-user-tie"></i>
                                     Persona de Contacto
                                 </label>
-                                <input type="text"
-                                    id="contact_name"
-                                    name="contact_name"
-                                    class="form-control"
+                                <input type="text" id="contact_name" name="contact_name" class="form-control"
                                     value="<?php echo htmlspecialchars($provider['contact_name']); ?>"
                                     placeholder="Ej: Juan Pérez">
                                 <small class="form-hint">Persona principal de contacto</small>
@@ -162,10 +146,7 @@ include_once __DIR__ . '/../../../includes/header.php';
                                     <i class="fas fa-phone-alt"></i>
                                     Teléfono
                                 </label>
-                                <input type="tel"
-                                    id="phone"
-                                    name="phone"
-                                    class="form-control"
+                                <input type="tel" id="phone" name="phone" class="form-control"
                                     value="<?php echo htmlspecialchars($provider['phone']); ?>"
                                     placeholder="Ej: 809-555-1234">
                             </div>
@@ -175,12 +156,9 @@ include_once __DIR__ . '/../../../includes/header.php';
                                     <i class="fas fa-envelope"></i>
                                     Correo Electrónico
                                 </label>
-                                <input type="email"
-                                    id="email"
-                                    name="email"
-                                    class="form-control"
+                                <input type="email" id="email" name="email" class="form-control"
                                     value="<?php echo htmlspecialchars($provider['email']); ?>"
-                                    placeholder="Ej: ventas@ferreteria.com">
+                                    placeholder="Ej: ventas@punto_venta.com">
                             </div>
 
                             <div class="form-group">
@@ -212,310 +190,310 @@ include_once __DIR__ . '/../../../includes/header.php';
 </div>
 
 <style>
-    /* Contenedor principal del formulario */
+/* Contenedor principal del formulario */
+.form-container {
+    background: white;
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+/* Cabecera del formulario */
+.form-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #eef2f6;
+}
+
+.form-header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.form-header-left i {
+    font-size: 40px;
+    color: #3b82f6;
+    background: #eff6ff;
+    padding: 15px;
+    border-radius: 16px;
+}
+
+.form-header-left h2 {
+    font-size: 24px;
+    color: #1e293b;
+    margin: 0 0 5px 0;
+}
+
+.form-header-left p {
+    color: #64748b;
+    margin: 0;
+    font-size: 14px;
+}
+
+.btn-back {
+    background: #f1f5f9;
+    color: #1e293b;
+    padding: 10px 20px;
+    border-radius: 10px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.btn-back:hover {
+    background: #e2e8f0;
+}
+
+/* Grid de 2 columnas */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    margin-bottom: 30px;
+}
+
+/* Secciones del formulario */
+.form-section {
+    background: #f8fafc;
+    border-radius: 16px;
+    padding: 25px;
+    border: 1px solid #eef2f6;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.section-title i {
+    font-size: 20px;
+    color: #3b82f6;
+}
+
+.section-title h3 {
+    font-size: 18px;
+    color: #1e293b;
+    margin: 0;
+    font-weight: 600;
+}
+
+/* Grupos de formulario */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #1e293b;
+    font-size: 14px;
+}
+
+.form-group label i {
+    margin-right: 8px;
+    color: #64748b;
+    width: 18px;
+}
+
+.required {
+    color: #ef4444;
+    margin-left: 3px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: all 0.2s;
+    background: white;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+textarea.form-control {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.form-hint {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* Checkbox personalizado */
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 10px 0;
+}
+
+.checkbox-label input {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.checkbox-label span {
+    font-weight: 500;
+    color: #1e293b;
+}
+
+.checkbox-label span i {
+    margin-right: 5px;
+}
+
+/* Alertas */
+.alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.alert i {
+    font-size: 20px;
+    margin-top: 2px;
+}
+
+.alert-content {
+    flex: 1;
+}
+
+.alert-content strong {
+    display: block;
+    margin-bottom: 5px;
+}
+
+.alert-danger {
+    background: #fef2f2;
+    border-left: 4px solid #ef4444;
+    color: #991b1b;
+}
+
+.alert-success {
+    background: #f0fdf4;
+    border-left: 4px solid #22c55e;
+    color: #166534;
+}
+
+/* Botones de acción */
+.form-actions {
+    display: flex;
+    gap: 15px;
+    justify-content: flex-end;
+    padding-top: 20px;
+    border-top: 1px solid #eef2f6;
+}
+
+.btn-save {
+    background: #10b981;
+    color: white;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.2s;
+}
+
+.btn-save:hover {
+    background: #059669;
+    transform: translateY(-2px);
+}
+
+.btn-cancel {
+    background: #f1f5f9;
+    color: #1e293b;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.2s;
+}
+
+.btn-cancel:hover {
+    background: #e2e8f0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
     .form-container {
-        background: white;
-        border-radius: 16px;
-        padding: 30px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        padding: 20px;
     }
 
-    /* Cabecera del formulario */
-    .form-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 30px;
-        padding-bottom: 20px;
-        border-bottom: 2px solid #eef2f6;
-    }
-
-    .form-header-left {
-        display: flex;
-        align-items: center;
-        gap: 15px;
-    }
-
-    .form-header-left i {
-        font-size: 40px;
-        color: #3b82f6;
-        background: #eff6ff;
-        padding: 15px;
-        border-radius: 16px;
-    }
-
-    .form-header-left h2 {
-        font-size: 24px;
-        color: #1e293b;
-        margin: 0 0 5px 0;
-    }
-
-    .form-header-left p {
-        color: #64748b;
-        margin: 0;
-        font-size: 14px;
-    }
-
-    .btn-back {
-        background: #f1f5f9;
-        color: #1e293b;
-        padding: 10px 20px;
-        border-radius: 10px;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        transition: all 0.2s;
-        font-size: 14px;
-        font-weight: 500;
-    }
-
-    .btn-back:hover {
-        background: #e2e8f0;
-    }
-
-    /* Grid de 2 columnas */
     .form-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 30px;
-        margin-bottom: 30px;
+        grid-template-columns: 1fr;
+        gap: 20px;
     }
 
-    /* Secciones del formulario */
-    .form-section {
-        background: #f8fafc;
-        border-radius: 16px;
-        padding: 25px;
-        border: 1px solid #eef2f6;
-    }
-
-    .section-title {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 25px;
-        padding-bottom: 15px;
-        border-bottom: 2px solid #e2e8f0;
-    }
-
-    .section-title i {
-        font-size: 20px;
-        color: #3b82f6;
-    }
-
-    .section-title h3 {
-        font-size: 18px;
-        color: #1e293b;
-        margin: 0;
-        font-weight: 600;
-    }
-
-    /* Grupos de formulario */
-    .form-group {
-        margin-bottom: 20px;
-    }
-
-    .form-group label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: 500;
-        color: #1e293b;
-        font-size: 14px;
-    }
-
-    .form-group label i {
-        margin-right: 8px;
-        color: #64748b;
-        width: 18px;
-    }
-
-    .required {
-        color: #ef4444;
-        margin-left: 3px;
-    }
-
-    .form-control {
-        width: 100%;
-        padding: 12px 15px;
-        border: 2px solid #e2e8f0;
-        border-radius: 10px;
-        font-size: 14px;
-        font-family: inherit;
-        transition: all 0.2s;
-        background: white;
-    }
-
-    .form-control:focus {
-        outline: none;
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-
-    textarea.form-control {
-        resize: vertical;
-        min-height: 100px;
-    }
-
-    .form-hint {
-        display: block;
-        margin-top: 5px;
-        font-size: 12px;
-        color: #64748b;
-    }
-
-    /* Checkbox personalizado */
-    .checkbox-label {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        cursor: pointer;
-        padding: 10px 0;
-    }
-
-    .checkbox-label input {
-        width: 18px;
-        height: 18px;
-        cursor: pointer;
-    }
-
-    .checkbox-label span {
-        font-weight: 500;
-        color: #1e293b;
-    }
-
-    .checkbox-label span i {
-        margin-right: 5px;
-    }
-
-    /* Alertas */
-    .alert {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 15px 20px;
-        border-radius: 12px;
-        margin-bottom: 20px;
-    }
-
-    .alert i {
-        font-size: 20px;
-        margin-top: 2px;
-    }
-
-    .alert-content {
-        flex: 1;
-    }
-
-    .alert-content strong {
-        display: block;
-        margin-bottom: 5px;
-    }
-
-    .alert-danger {
-        background: #fef2f2;
-        border-left: 4px solid #ef4444;
-        color: #991b1b;
-    }
-
-    .alert-success {
-        background: #f0fdf4;
-        border-left: 4px solid #22c55e;
-        color: #166534;
-    }
-
-    /* Botones de acción */
-    .form-actions {
-        display: flex;
+    .form-header {
+        flex-direction: column;
         gap: 15px;
-        justify-content: flex-end;
-        padding-top: 20px;
-        border-top: 1px solid #eef2f6;
+        align-items: flex-start;
     }
 
-    .btn-save {
-        background: #10b981;
-        color: white;
-        padding: 12px 28px;
-        border: none;
-        border-radius: 10px;
-        cursor: pointer;
-        font-size: 14px;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        transition: all 0.2s;
+    .form-actions {
+        flex-direction: column;
     }
 
-    .btn-save:hover {
-        background: #059669;
-        transform: translateY(-2px);
-    }
-
+    .btn-save,
     .btn-cancel {
-        background: #f1f5f9;
-        color: #1e293b;
-        padding: 12px 28px;
-        border: none;
-        border-radius: 10px;
-        cursor: pointer;
-        text-decoration: none;
-        font-size: 14px;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        transition: all 0.2s;
+        justify-content: center;
     }
-
-    .btn-cancel:hover {
-        background: #e2e8f0;
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-        .form-container {
-            padding: 20px;
-        }
-
-        .form-grid {
-            grid-template-columns: 1fr;
-            gap: 20px;
-        }
-
-        .form-header {
-            flex-direction: column;
-            gap: 15px;
-            align-items: flex-start;
-        }
-
-        .form-actions {
-            flex-direction: column;
-        }
-
-        .btn-save,
-        .btn-cancel {
-            justify-content: center;
-        }
-    }
+}
 </style>
 
 <script>
-    // Validar RNC (solo números, 11 dígitos)
-    document.getElementById('rnc').addEventListener('input', function(e) {
-        this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11);
+// Validar RNC (solo números, 11 dígitos)
+document.getElementById('rnc').addEventListener('input', function(e) {
+    this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11);
+});
+
+// Toggle sidebar en móvil
+const menuToggle = document.getElementById('menuToggle');
+const sidebar = document.getElementById('sidebar');
+
+if (menuToggle) {
+    menuToggle.addEventListener('click', function() {
+        sidebar.classList.toggle('active');
     });
-
-    // Toggle sidebar en móvil
-    const menuToggle = document.getElementById('menuToggle');
-    const sidebar = document.getElementById('sidebar');
-
-    if (menuToggle) {
-        menuToggle.addEventListener('click', function() {
-            sidebar.classList.toggle('active');
-        });
-    }
+}
 </script>
 
 <?php include_once __DIR__ . '/../../../includes/footer.php'; ?>

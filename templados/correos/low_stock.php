@@ -80,26 +80,28 @@
         </div>
         <div class="content">
             <p>Estimado administrador,</p>
-            <p>Se han detectado <strong><?php echo count($products); ?></strong> productos con stock bajo que requieren su atención:</p>
+            <p>Se han detectado <strong><?php echo count($products); ?></strong> productos con stock bajo que requieren
+                su atención:</p>
 
             <div class="product-list">
                 <?php foreach ($products as $product): ?>
                     <div class="product-item">
                         <span><strong><?php echo htmlspecialchars($product['name']); ?></strong><br>
                             <small>Código: <?php echo $product['code']; ?></small></span>
-                        <span class="stock-low">Stock: <?php echo $product['stock']; ?> / Mínimo: <?php echo $product['min_stock']; ?></span>
+                        <span class="stock-low">Stock: <?php echo $product['stock']; ?> / Mínimo:
+                            <?php echo $product['min_stock']; ?></span>
                     </div>
                 <?php endforeach; ?>
             </div>
 
             <p>Le recomendamos revisar el inventario y realizar un pedido a proveedores lo antes posible.</p>
 
-            <a href="http://localhost/practicas/ferreteria/views/admin/products/index.php" class="button">
+            <a href="http://localhost/practicas/punto-venta/views/admin/products/index.php" class="button">
                 Ver Inventario
             </a>
 
             <div class="footer">
-                <p>Este es un mensaje automático del Sistema de Ferretería.<br>
+                <p>Este es un mensaje automático del Sistema de Punto de venta.<br>
                     Por favor no responder a este correo.</p>
                 <p><?php echo date('d/m/Y H:i:s'); ?></p>
             </div>

@@ -217,7 +217,7 @@ class Product
                     'name' => $product['name'],
                     'price' => floatval($product['price']),
                     'stock' => intval($product['stock']),
-                    'image_url' => $product['image_url'] ? '/practicas/ferreteria/uploads/products/' . $product['image_url'] : null
+                    'image_url' => $product['image_url'] ? '/practicas/punto-venta/uploads/products/' . $product['image_url'] : null
                 ];
             }
 

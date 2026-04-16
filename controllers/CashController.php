@@ -19,7 +19,7 @@ class CashController
 
         // Verificar autenticación
         if (!SessionManager::isAuthenticated()) {
-            header('Location: /practicas/ferreteria/views/login/index.php');
+            header('Location: /practicas/punto-venta/views/login/index.php');
             exit();
         }
     }

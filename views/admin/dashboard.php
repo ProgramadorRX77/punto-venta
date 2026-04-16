@@ -7,7 +7,7 @@ require_once __DIR__ . '/../../models/Product.php';
 
 // Verificar autenticación
 if (!SessionManager::isAuthenticated()) {
-    header('Location: /practicas/ferreteria/views/login/index.php');
+    header('Location: /practicas/punto-venta/views/login/index.php');
     exit();
 }
 
@@ -29,6 +29,12 @@ $lowStock = count($productModel->getLowStock());
     <?php include_once __DIR__ . '/sidebar.php'; ?>
 
     <main class="main-content">
+
+        <div class="dashboard-header">
+            <h1><i class="fas fa-cash-register"></i> Panel de Control</h1>
+            <!-- resto del contenido -->
+        </div>
+
         <div class="top-bar">
             <button class="menu-toggle" id="menuToggle">
                 <i class="fas fa-bars"></i>
@@ -131,12 +137,14 @@ $lowStock = count($productModel->getLowStock());
                                     <td><?php echo $product['name']; ?></td>
                                     <td>RD$ <?php echo number_format($product['price'], 2); ?></td>
                                     <td>
-                                        <span class="badge <?php echo $product['stock'] <= $product['min_stock'] ? 'badge-warning' : 'badge-success'; ?>">
+                                        <span
+                                            class="badge <?php echo $product['stock'] <= $product['min_stock'] ? 'badge-warning' : 'badge-success'; ?>">
                                             <?php echo $product['stock']; ?>
                                         </span>
                                     </td>
                                     <td>
-                                        <span class="badge <?php echo $product['is_active'] ? 'badge-success' : 'badge-danger'; ?>">
+                                        <span
+                                            class="badge <?php echo $product['is_active'] ? 'badge-success' : 'badge-danger'; ?>">
                                             <?php echo $product['is_active'] ? 'Activo' : 'Inactivo'; ?>
                                         </span>
                                     </td>

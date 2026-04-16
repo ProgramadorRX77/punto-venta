@@ -17,8 +17,8 @@ file_put_contents($logFile, $log, FILE_APPEND);
 
 // Enviar email si hay error
 if (!$result['success']) {
-    $to = "admin@ferreteria.com";
-    $subject = "Error en Backup Automático - Ferretería";
+    $to = "admin@punto_venta.com";
+    $subject = "Error en Backup Automático - Punto de Venta";
     $message = "Se produjo un error al realizar el backup automático:\n\n" . $result['message'];
     mail($to, $subject, $message);
 }

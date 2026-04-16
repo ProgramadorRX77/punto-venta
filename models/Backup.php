@@ -13,11 +13,13 @@ class Backup
     public function __construct()
     {
         $this->backupPath = __DIR__ . '/../backups/';
+
+        // Configuración de la base de datos - AJUSTA SEGÚN TU CONFIGURACIÓN
         $this->dbConfig = [
-            'host' => 'DESKTOP-8589EN5',
-            'database' => 'ferreteria_db',
-            'username' => 'joan_inf',
-            'password' => 'joan1234'
+            'host' => 'DESKTOP-6NB8SA5\\SQLEXPRESS',
+            'database' => 'punto_venta_db',
+            'username' => 'sa',
+            'password' => '100440936'
         ];
 
         // Crear directorio de backups si no existe
@@ -27,89 +29,28 @@ class Backup
     }
 
     /**
-     * Crear backup de la base de datos
+     * Obtener estadísticas de backups
      */
-    public function createBackup($type = 'auto')
+    public function getStats()
     {
-        $filename = $this->generateFilename($type);
-        $filepath = $this->backupPath . $filename;
+        $backups = $this->listBackups();
+        $totalSize = 0;
+        $totalBackups = count($backups);
 
-        // Usar SQL Server Management Objects o comando nativo
-        try {
-            // Crear backup usando PDO
-            $backupCommand = "BACKUP DATABASE [{$this->dbConfig['database']}] 
-                              TO DISK = '{$filepath}' 
-                              WITH FORMAT, 
-                              MEDIANAME = 'FerreteriaBackup',
-                              NAME = 'Backup Completa de Ferreteria'";
-
-            // Conectar a la base de datos master
-            $conn = new PDO(
-                "sqlsrv:Server={$this->dbConfig['host']};Database=master",
-                $this->dbConfig['username'],
-                $this->dbConfig['password']
-            );
-            $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-            $stmt = $conn->prepare($backupCommand);
-            $stmt->execute();
-
-            // Registrar backup
-            $this->logBackup($filename, $type);
-
-            // Limpiar backups antiguos
-            $this->cleanOldBackups();
-
-            return [
-                'success' => true,
-                'filename' => $filename,
-                'path' => $filepath,
-                'size' => filesize($filepath),
-                'message' => 'Backup creado exitosamente'
-            ];
-        } catch (PDOException $e) {
-            error_log("Error al crear backup: " . $e->getMessage());
-            return [
-                'success' => false,
-                'message' => 'Error al crear backup: ' . $e->getMessage()
-            ];
+        foreach ($backups as $backup) {
+            $totalSize += $backup['size_bytes'];
         }
-    }
 
-    /**
-     * Generar nombre de archivo
-     */
-    private function generateFilename($type)
-    {
-        return "backup_{$type}_{$this->dbConfig['database']}_" . date('Y-m-d_H-i-s') . ".bak";
-    }
+        $diskFree = disk_free_space($this->backupPath);
+        $diskTotal = disk_total_space($this->backupPath);
 
-    /**
-     * Registrar backup en log
-     */
-    private function logBackup($filename, $type)
-    {
-        $logFile = $this->backupPath . 'backup_log.txt';
-        $log = date('Y-m-d H:i:s') . " | {$type} | {$filename}\n";
-        file_put_contents($logFile, $log, FILE_APPEND);
-    }
-
-    /**
-     * Limpiar backups antiguos (mantener últimos 30)
-     */
-    private function cleanOldBackups()
-    {
-        $files = glob($this->backupPath . "*.bak");
-        if (count($files) > 30) {
-            usort($files, function ($a, $b) {
-                return filemtime($a) - filemtime($b);
-            });
-
-            $toDelete = array_slice($files, 0, count($files) - 30);
-            foreach ($toDelete as $file) {
-                unlink($file);
-            }
-        }
+        return [
+            'total_backups' => $totalBackups,
+            'total_size' => $this->formatSize($totalSize),
+            'last_backup' => !empty($backups) ? $backups[0]['date'] : 'Ninguno',
+            'disk_free' => $diskFree !== false ? $this->formatSize($diskFree) : 'N/A',
+            'disk_total' => $diskTotal !== false ? $this->formatSize($diskTotal) : 'N/A'
+        ];
     }
 
     /**
@@ -124,18 +65,69 @@ class Backup
             $backups[] = [
                 'filename' => basename($file),
                 'path' => $file,
-                'size' => filesize($file),
+                'size' => $this->formatSize(filesize($file)),
+                'size_bytes' => filesize($file),
                 'date' => date('Y-m-d H:i:s', filemtime($file)),
+                'timestamp' => filemtime($file),
                 'type' => strpos($file, 'auto') !== false ? 'Automático' : 'Manual'
             ];
         }
 
         // Ordenar por fecha descendente
         usort($backups, function ($a, $b) {
-            return strtotime($b['date']) - strtotime($a['date']);
+            return $b['timestamp'] - $a['timestamp'];
         });
 
         return $backups;
+    }
+
+    /**
+     * Crear backup de la base de datos
+     */
+    public function createBackup($type = 'manual')
+    {
+        try {
+            $filename = $this->generateFilename($type);
+            $filepath = $this->backupPath . $filename;
+
+            // Conectar a la base de datos master
+            $conn = new PDO(
+                "sqlsrv:Server={$this->dbConfig['host']};Database=master",
+                $this->dbConfig['username'],
+                $this->dbConfig['password']
+            );
+            $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+            // Comando de backup
+            $backupCommand = "BACKUP DATABASE [{$this->dbConfig['database']}] 
+                              TO DISK = '{$filepath}' 
+                              WITH FORMAT, 
+                              MEDIANAME = 'PuntoVentaBackup',
+                              NAME = 'Backup de Punto de Venta'";
+
+            $conn->exec($backupCommand);
+
+            // Registrar backup
+            $this->logBackup($filename, $type);
+
+            // Limpiar backups antiguos
+            $this->cleanOldBackups();
+
+            return [
+                'success' => true,
+                'filename' => $filename,
+                'path' => $filepath,
+                'size' => $this->formatSize(filesize($filepath)),
+                'date' => date('Y-m-d H:i:s'),
+                'message' => 'Backup creado exitosamente'
+            ];
+        } catch (PDOException $e) {
+            error_log("Error al crear backup: " . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => 'Error al crear backup: ' . $e->getMessage()
+            ];
+        }
     }
 
     /**
@@ -158,7 +150,7 @@ class Backup
             );
             $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-            // Obtener estado actual de la base de datos
+            // Restaurar backup
             $restoreCommand = "USE master;
                                ALTER DATABASE [{$this->dbConfig['database']}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
                                RESTORE DATABASE [{$this->dbConfig['database']}] FROM DISK = '{$filepath}' WITH REPLACE;
@@ -214,5 +206,57 @@ class Backup
         }
 
         return ['success' => false, 'message' => 'Backup no encontrado'];
+    }
+
+    /**
+     * Generar nombre de archivo
+     */
+    private function generateFilename($type)
+    {
+        return "backup_{$type}_{$this->dbConfig['database']}_" . date('Y-m-d_H-i-s') . ".bak";
+    }
+
+    /**
+     * Formatear tamaño de archivo
+     */
+    private function formatSize($bytes)
+    {
+        if ($bytes >= 1073741824) {
+            return number_format($bytes / 1073741824, 2) . ' GB';
+        } elseif ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 2) . ' MB';
+        } elseif ($bytes >= 1024) {
+            return number_format($bytes / 1024, 2) . ' KB';
+        } else {
+            return $bytes . ' bytes';
+        }
+    }
+
+    /**
+     * Registrar backup en log
+     */
+    private function logBackup($filename, $type)
+    {
+        $logFile = $this->backupPath . 'backup_log.txt';
+        $log = date('Y-m-d H:i:s') . " | {$type} | {$filename}\n";
+        file_put_contents($logFile, $log, FILE_APPEND);
+    }
+
+    /**
+     * Limpiar backups antiguos (mantener últimos 30)
+     */
+    private function cleanOldBackups()
+    {
+        $files = glob($this->backupPath . "*.bak");
+        if (count($files) > 30) {
+            usort($files, function ($a, $b) {
+                return filemtime($a) - filemtime($b);
+            });
+
+            $toDelete = array_slice($files, 0, count($files) - 30);
+            foreach ($toDelete as $file) {
+                unlink($file);
+            }
+        }
     }
 }

@@ -1,184 +1,121 @@
 <?php
 
 /**
- * Sidebar Moderno Estilo Panel Profesional
+ * Sidebar del panel de administración - Versión Colapsable
  */
 ?>
 
-<aside class="sidebar">
-    <!-- Logo -->
-    <div class="sidebar-logo">
-        <div class="logo-icon">
-            <i class="fas fa-tools"></i>
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="logo">
+            <i class="fas fa-cash-register"></i>
+            <div class="logo-text">
+                <h3>Punto de Venta</h3>
+                <span>Sistema de Gestión</span>
+            </div>
         </div>
-        <div class="logo-info">
-            <h2>Ferretería Pro</h2>
-            <span>Sistema de Gestión</span>
+        <button class="sidebar-toggle" id="sidebarToggle">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+    </div>
+
+    <div class="sidebar-user">
+        <div class="user-avatar-sm">
+            <?php echo strtoupper(substr($_SESSION['full_name'] ?? 'U', 0, 1)); ?>
+        </div>
+        <div class="user-info-sm">
+            <div class="user-name-sm"><?php echo htmlspecialchars($_SESSION['full_name'] ?? 'Usuario'); ?></div>
+            <div class="user-role-sm">Administrador</div>
         </div>
     </div>
 
-    <!-- Perfil de Usuario -->
-    <div class="sidebar-profile">
-        <div class="profile-avatar">
-            <span><?php echo strtoupper(substr($_SESSION['full_name'] ?? 'A', 0, 1)); ?></span>
-            <div class="profile-status"></div>
-        </div>
-        <div class="profile-info">
-            <h4><?php echo htmlspecialchars($_SESSION['full_name'] ?? 'Administrador'); ?></h4>
-            <p>Administrador</p>
-        </div>
-    </div>
-
-    <!-- Menú de Navegación -->
-    <nav class="sidebar-menu">
-        <div class="menu-item">
-            <a href="/practicas/ferreteria/views/admin/dashboard.php"
+    <nav class="sidebar-nav">
+        <div class="nav-section">
+            <div class="nav-section-title">
+                <i class="fas fa-chart-pie"></i>
+                <span>Principal</span>
+            </div>
+            <a href="/practicas/punto-venta/views/admin/dashboard.php"
                 class="<?php echo basename($_SERVER['PHP_SELF']) == 'dashboard.php' ? 'active' : ''; ?>">
-                <div class="menu-icon">
-                    <i class="fas fa-chart-line"></i>
-                </div>
-                <div class="menu-text">
-                    <span>Dashboard</span>
-                </div>
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
             </a>
         </div>
 
-        <div class="menu-divider"></div>
-
-        <div class="menu-section">
-            <div class="menu-section-title">VENTAS</div>
-
-            <div class="menu-item">
-                <a href="/practicas/ferreteria/views/admin/clients/index.php"
-                    class="<?php echo strpos($_SERVER['PHP_SELF'], 'clients') !== false ? 'active' : ''; ?>">
-                    <div class="menu-icon">
-                        <i class="fas fa-users"></i>
-                    </div>
-                    <div class="menu-text">
-                        <span>Clientes</span>
-                    </div>
-                </a>
+        <div class="nav-section">
+            <div class="nav-section-title">
+                <i class="fas fa-store"></i>
+                <span>Ventas</span>
             </div>
-
-            <div class="menu-item">
-                <a href="/practicas/ferreteria/views/admin/sales/index.php"
-                    class="<?php echo strpos($_SERVER['PHP_SELF'], 'sales') !== false ? 'active' : ''; ?>">
-                    <div class="menu-icon">
-                        <i class="fas fa-chart-simple"></i>
-                    </div>
-                    <div class="menu-text">
-                        <span>Ventas</span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="menu-item">
-                <a href="/practicas/ferreteria/views/user/pos/index.php"
-                    class="<?php echo strpos($_SERVER['PHP_SELF'], 'pos') !== false ? 'active' : ''; ?>">
-                    <div class="menu-icon">
-                        <i class="fas fa-cash-register"></i>
-                    </div>
-                    <div class="menu-text">
-                        <span>Punto de Venta</span>
-                    </div>
-                </a>
-            </div>
+            <a href="/practicas/punto-venta/views/admin/clients/index.php"
+                class="<?php echo strpos($_SERVER['PHP_SELF'], 'clients') !== false ? 'active' : ''; ?>">
+                <i class="fas fa-users"></i>
+                <span>Clientes</span>
+            </a>
+            <a href="/practicas/punto-venta/views/admin/sales/index.php"
+                class="<?php echo strpos($_SERVER['PHP_SELF'], 'sales') !== false ? 'active' : ''; ?>">
+                <i class="fas fa-chart-simple"></i>
+                <span>Ventas</span>
+            </a>
+            <a href="/practicas/punto-venta/views/user/pos/index.php"
+                class="<?php echo strpos($_SERVER['PHP_SELF'], 'pos') !== false ? 'active' : ''; ?>">
+                <i class="fas fa-cash-register"></i>
+                <span>Punto de Venta</span>
+            </a>
         </div>
 
-        <div class="menu-section">
-            <div class="menu-section-title">INVENTARIO</div>
-
-            <div class="menu-item">
-                <a href="/practicas/ferreteria/views/admin/products/index.php"
-                    class="<?php echo strpos($_SERVER['PHP_SELF'], 'products') !== false ? 'active' : ''; ?>">
-                    <div class="menu-icon">
-                        <i class="fas fa-box"></i>
-                    </div>
-                    <div class="menu-text">
-                        <span>Productos</span>
-                    </div>
-                </a>
+        <div class="nav-section">
+            <div class="nav-section-title">
+                <i class="fas fa-boxes"></i>
+                <span>Inventario</span>
             </div>
-
-            <div class="menu-item">
-                <a href="/practicas/ferreteria/views/admin/providers/index.php"
-                    class="<?php echo strpos($_SERVER['PHP_SELF'], 'providers') !== false ? 'active' : ''; ?>">
-                    <div class="menu-icon">
-                        <i class="fas fa-truck"></i>
-                    </div>
-                    <div class="menu-text">
-                        <span>Proveedores</span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="menu-item">
-                <a href="/practicas/ferreteria/views/admin/inventory/index.php"
-                    class="<?php echo strpos($_SERVER['PHP_SELF'], 'inventory') !== false ? 'active' : ''; ?>">
-                    <div class="menu-icon">
-                        <i class="fas fa-warehouse"></i>
-                    </div>
-                    <div class="menu-text">
-                        <span>Inventario</span>
-                    </div>
-                </a>
-            </div>
+            <a href="/practicas/punto-venta/views/admin/products/index.php"
+                class="<?php echo strpos($_SERVER['PHP_SELF'], 'products') !== false ? 'active' : ''; ?>">
+                <i class="fas fa-box"></i>
+                <span>Productos</span>
+            </a>
+            <a href="/practicas/punto-venta/views/admin/providers/index.php"
+                class="<?php echo strpos($_SERVER['PHP_SELF'], 'providers') !== false ? 'active' : ''; ?>">
+                <i class="fas fa-truck"></i>
+                <span>Proveedores</span>
+            </a>
+            <a href="/practicas/punto-venta/views/admin/inventory/index.php"
+                class="<?php echo strpos($_SERVER['PHP_SELF'], 'inventory') !== false ? 'active' : ''; ?>">
+                <i class="fas fa-warehouse"></i>
+                <span>Inventario</span>
+            </a>
         </div>
 
-        <div class="menu-section">
-            <div class="menu-section-title">REPORTES</div>
-
-            <div class="menu-item">
-                <a href="/practicas/ferreteria/views/admin/reports/index.php"
-                    class="<?php echo strpos($_SERVER['PHP_SELF'], 'reports') !== false ? 'active' : ''; ?>">
-                    <div class="menu-icon">
-                        <i class="fas fa-chart-bar"></i>
-                    </div>
-                    <div class="menu-text">
-                        <span>Reportes</span>
-                    </div>
-                </a>
+        <div class="nav-section">
+            <div class="nav-section-title">
+                <i class="fas fa-chart-bar"></i>
+                <span>Reportes</span>
             </div>
-
-            <div class="menu-item">
-                <a href="/practicas/ferreteria/views/admin/cash/index.php"
-                    class="<?php echo strpos($_SERVER['PHP_SELF'], 'cash') !== false ? 'active' : ''; ?>">
-                    <div class="menu-icon">
-                        <i class="fas fa-cash-register"></i>
-                    </div>
-                    <div class="menu-text">
-                        <span>Caja</span>
-                    </div>
-                </a>
-            </div>
+            <a href="/practicas/punto-venta/views/admin/reports/index.php"
+                class="<?php echo strpos($_SERVER['PHP_SELF'], 'reports') !== false ? 'active' : ''; ?>">
+                <i class="fas fa-file-alt"></i>
+                <span>Reportes</span>
+            </a>
+            <a href="/practicas/punto-venta/views/admin/cash/index.php"
+                class="<?php echo strpos($_SERVER['PHP_SELF'], 'cash') !== false ? 'active' : ''; ?>">
+                <i class="fas fa-cash-register"></i>
+                <span>Caja</span>
+            </a>
         </div>
 
-        <div class="menu-section">
-            <div class="menu-section-title">SISTEMA</div>
-
-            <div class="menu-item">
-                <a href="/practicas/ferreteria/views/admin/backup/index.php"
-                    class="<?php echo strpos($_SERVER['PHP_SELF'], 'backup') !== false ? 'active' : ''; ?>">
-                    <div class="menu-icon">
-                        <i class="fas fa-database"></i>
-                    </div>
-                    <div class="menu-text">
-                        <span>Backups</span>
-                    </div>
-                </a>
+        <div class="nav-section">
+            <div class="nav-section-title">
+                <i class="fas fa-cog"></i>
+                <span>Sistema</span>
             </div>
-        </div>
-
-        <div class="menu-divider"></div>
-
-        <div class="menu-item">
-            <a href="/practicas/ferreteria/logout.php" class="logout">
-                <div class="menu-icon">
-                    <i class="fas fa-sign-out-alt"></i>
-                </div>
-                <div class="menu-text">
-                    <span>Cerrar Sesión</span>
-                </div>
+            <a href="/practicas/punto-venta/views/admin/backup/index.php"
+                class="<?php echo strpos($_SERVER['PHP_SELF'], 'backup') !== false ? 'active' : ''; ?>">
+                <i class="fas fa-database"></i>
+                <span>Backups</span>
+            </a>
+            <a href="/practicas/punto-venta/logout.php" class="logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Cerrar Sesión</span>
             </a>
         </div>
     </nav>
@@ -186,245 +123,295 @@
 
 <style>
     /* ============================================
-   SIDEBAR MODERNO ESTILO PANEL
+   SIDEBAR COLAPSABLE
    ============================================ */
 
     .sidebar {
         width: 280px;
         background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-        height: 100vh;
+        color: #e2e8f0;
         position: fixed;
-        left: 0;
-        top: 0;
+        height: 100vh;
         overflow-y: auto;
-        transition: all 0.3s ease;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         z-index: 1000;
+        box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
     }
 
-    /* Scrollbar personalizado */
-    .sidebar::-webkit-scrollbar {
-        width: 4px;
+    /* Sidebar colapsado */
+    .sidebar.collapsed {
+        width: 80px;
     }
 
-    .sidebar::-webkit-scrollbar-track {
-        background: #1e293b;
+    .sidebar.collapsed .logo-text,
+    .sidebar.collapsed .user-info-sm,
+    .sidebar.collapsed .nav-section-title span,
+    .sidebar.collapsed .sidebar-nav a span {
+        display: none;
     }
 
-    .sidebar::-webkit-scrollbar-thumb {
-        background: #3b82f6;
-        border-radius: 10px;
+    .sidebar.collapsed .sidebar-nav a {
+        justify-content: center;
+        padding: 12px;
     }
 
-    /* Logo */
-    .sidebar-logo {
-        padding: 24px 20px;
+    .sidebar.collapsed .sidebar-nav a i {
+        margin: 0;
+        font-size: 20px;
+    }
+
+    .sidebar.collapsed .user-avatar-sm {
+        margin: 0 auto;
+    }
+
+    .sidebar.collapsed .sidebar-user {
+        justify-content: center;
+    }
+
+    .sidebar.collapsed .sidebar-toggle i {
+        transform: rotate(180deg);
+    }
+
+    .sidebar.collapsed .nav-section-title {
+        justify-content: center;
+    }
+
+    .sidebar.collapsed .nav-section-title i {
+        margin: 0;
+    }
+
+    /* Header del sidebar */
+    .sidebar-header {
+        padding: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+    }
+
+    .logo {
         display: flex;
         align-items: center;
         gap: 12px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.3s;
     }
 
-    .logo-icon {
-        width: 42px;
-        height: 42px;
-        background: linear-gradient(135deg, #3b82f6, #2563eb);
+    .logo i {
+        font-size: 32px;
+        color: #10b981;
+    }
+
+    .logo-text h3 {
+        font-size: 18px;
+        font-weight: 700;
+        color: white;
+        margin: 0;
+        letter-spacing: 0.5px;
+    }
+
+    .logo-text span {
+        font-size: 11px;
+        color: #94a3b8;
+        letter-spacing: 0.3px;
+    }
+
+    /* Botón de toggle */
+    .sidebar-toggle {
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        color: white;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+    }
+
+    .sidebar-toggle:hover {
+        background: rgba(16, 185, 129, 0.3);
+    }
+
+    .sidebar-toggle i {
+        font-size: 14px;
+        transition: transform 0.3s;
+    }
+
+    /* Perfil de usuario */
+    .sidebar-user {
+        padding: 0 16px 20px 16px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: all 0.3s;
+    }
+
+    .user-avatar-sm {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #10b981, #059669);
         border-radius: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
-    }
-
-    .logo-icon i {
-        font-size: 22px;
-        color: white;
-    }
-
-    .logo-info h2 {
-        font-size: 16px;
         font-weight: 700;
+        font-size: 16px;
         color: white;
-        margin: 0 0 2px 0;
+        flex-shrink: 0;
     }
 
-    .logo-info span {
-        font-size: 10px;
-        color: #64748b;
+    .user-info-sm {
+        flex: 1;
+        overflow: hidden;
     }
 
-    /* Perfil */
-    .sidebar-profile {
-        padding: 20px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .profile-avatar {
-        position: relative;
-        width: 48px;
-        height: 48px;
-        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-        border-radius: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .profile-avatar span {
-        font-size: 18px;
-        font-weight: 600;
-        color: white;
-    }
-
-    .profile-status {
-        position: absolute;
-        bottom: 2px;
-        right: 2px;
-        width: 12px;
-        height: 12px;
-        background: #10b981;
-        border-radius: 50%;
-        border: 2px solid #1e293b;
-    }
-
-    .profile-info h4 {
+    .user-name-sm {
         font-size: 14px;
         font-weight: 600;
         color: white;
-        margin: 0 0 4px 0;
+        margin-bottom: 2px;
+        white-space: nowrap;
     }
 
-    .profile-info p {
+    .user-role-sm {
         font-size: 11px;
-        color: #3b82f6;
-        margin: 0;
+        color: #10b981;
+        white-space: nowrap;
     }
 
-    /* Menú */
-    .sidebar-menu {
-        padding: 16px 12px;
+    /* Navegación */
+    .sidebar-nav {
+        padding: 0 12px;
     }
 
-    .menu-section {
+    .nav-section {
         margin-bottom: 20px;
     }
 
-    .menu-section-title {
+    .nav-section-title {
+        padding: 8px 12px;
+        margin-bottom: 8px;
         font-size: 11px;
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 1px;
-        color: #475569;
-        padding: 0 12px;
-        margin-bottom: 12px;
-    }
-
-    .menu-divider {
-        height: 1px;
-        background: rgba(255, 255, 255, 0.08);
-        margin: 16px 12px;
-    }
-
-    .menu-item {
-        margin-bottom: 4px;
-    }
-
-    .menu-item a {
+        color: #64748b;
         display: flex;
         align-items: center;
-        gap: 14px;
-        padding: 10px 12px;
-        border-radius: 12px;
+        gap: 8px;
+        transition: all 0.3s;
+        white-space: nowrap;
+    }
+
+    .nav-section-title i {
+        font-size: 12px;
+        flex-shrink: 0;
+    }
+
+    .sidebar-nav a {
+        display: flex;
+        align-items: center;
+        padding: 10px 14px;
+        margin: 4px 0;
+        color: #cbd5e1;
         text-decoration: none;
-        transition: all 0.2s ease;
-    }
-
-    .menu-icon {
-        width: 32px;
-        height: 32px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
         border-radius: 10px;
         transition: all 0.2s ease;
-    }
-
-    .menu-icon i {
-        font-size: 18px;
-        color: #64748b;
-        transition: all 0.2s ease;
-    }
-
-    .menu-text span {
         font-size: 14px;
         font-weight: 500;
-        color: #94a3b8;
-        transition: all 0.2s ease;
+        gap: 12px;
+        white-space: nowrap;
     }
 
-    /* Hover effect */
-    .menu-item a:hover {
-        background: rgba(59, 130, 246, 0.1);
+    .sidebar-nav a i {
+        width: 20px;
+        font-size: 16px;
+        text-align: center;
+        flex-shrink: 0;
     }
 
-    .menu-item a:hover .menu-icon {
-        background: rgba(59, 130, 246, 0.15);
+    .sidebar-nav a span {
+        flex: 1;
     }
 
-    .menu-item a:hover .menu-icon i {
-        color: #3b82f6;
-    }
-
-    .menu-item a:hover .menu-text span {
+    .sidebar-nav a:hover {
+        background: rgba(16, 185, 129, 0.15);
         color: white;
     }
 
-    /* Active effect */
-    .menu-item a.active {
-        background: rgba(59, 130, 246, 0.15);
-    }
-
-    .menu-item a.active .menu-icon {
-        background: #3b82f6;
-    }
-
-    .menu-item a.active .menu-icon i {
+    .sidebar-nav a.active {
+        background: linear-gradient(135deg, #10b981, #059669);
         color: white;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
     }
 
-    .menu-item a.active .menu-text span {
-        color: white;
-        font-weight: 600;
-    }
-
-    /* Logout */
-    .menu-item a.logout {
-        margin-top: 8px;
-    }
-
-    .menu-item a.logout .menu-icon i {
+    .sidebar-nav .logout {
+        margin-top: 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding-top: 16px;
+        margin-top: 16px;
         color: #f87171;
     }
 
-    .menu-item a.logout .menu-text span {
+    .sidebar-nav .logout:hover {
+        background: rgba(248, 113, 113, 0.15);
         color: #f87171;
     }
 
-    .menu-item a.logout:hover {
-        background: rgba(248, 113, 113, 0.1);
-    }
-
-    .menu-item a.logout:hover .menu-icon i,
-    .menu-item a.logout:hover .menu-text span {
-        color: #f87171;
-    }
-
-    /* Main content */
+    /* Main content ajustado */
     .main-content {
         margin-left: 280px;
         min-height: 100vh;
         background: #f1f5f9;
+        transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .main-content.expanded {
+        margin-left: 80px;
+    }
+
+    /* Top bar con botón de menú (para móvil) */
+    .menu-toggle {
+        display: none;
+        background: none;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        color: #1e293b;
+        padding: 8px;
+        border-radius: 8px;
+        transition: background 0.2s;
+    }
+
+    .menu-toggle:hover {
+        background: #f1f5f9;
+    }
+
+    /* Tooltips para sidebar colapsado */
+    .sidebar.collapsed .sidebar-nav a {
+        position: relative;
+    }
+
+    .sidebar.collapsed .sidebar-nav a:hover::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: 70px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: #1e293b;
+        color: white;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        white-space: nowrap;
+        z-index: 1001;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
     }
 
     /* Responsive */
@@ -438,22 +425,104 @@
             transform: translateX(0);
         }
 
-        .main-content {
+        .sidebar.collapsed {
+            transform: translateX(-100%);
+        }
+
+        .sidebar.collapsed.active {
+            transform: translateX(0);
+            width: 280px;
+        }
+
+        .sidebar.collapsed.active .logo-text,
+        .sidebar.collapsed.active .user-info-sm,
+        .sidebar.collapsed.active .nav-section-title span,
+        .sidebar.collapsed.active .sidebar-nav a span {
+            display: block;
+        }
+
+        .main-content,
+        .main-content.expanded {
             margin-left: 0;
         }
+
+        .menu-toggle {
+            display: block;
+        }
+
+        .sidebar-toggle {
+            display: none;
+        }
+    }
+
+    /* Scrollbar personalizado */
+    .sidebar::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .sidebar::-webkit-scrollbar-track {
+        background: #1e293b;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+        background: #10b981;
+        border-radius: 4px;
     }
 </style>
 
 <script>
-    // Toggle sidebar en móvil
+    // Toggle sidebar colapsable
     document.addEventListener('DOMContentLoaded', function() {
-        const menuToggle = document.getElementById('menuToggle');
         const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const mainContent = document.querySelector('.main-content');
+        const menuToggle = document.getElementById('menuToggle');
 
+        // Cargar estado guardado
+        const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        if (isCollapsed && window.innerWidth > 768) {
+            sidebar.classList.add('collapsed');
+            if (mainContent) mainContent.classList.add('expanded');
+        }
+
+        // Toggle sidebar (colapsar/expandir)
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', function() {
+                sidebar.classList.toggle('collapsed');
+                if (mainContent) mainContent.classList.toggle('expanded');
+
+                // Guardar estado
+                localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+            });
+        }
+
+        // Toggle sidebar móvil
         if (menuToggle) {
             menuToggle.addEventListener('click', function() {
                 sidebar.classList.toggle('active');
             });
         }
+
+        // Agregar tooltips a los enlaces cuando el sidebar está colapsado
+        function addTooltips() {
+            const links = document.querySelectorAll('.sidebar-nav a');
+            links.forEach(link => {
+                const span = link.querySelector('span');
+                if (span) {
+                    link.setAttribute('data-tooltip', span.textContent);
+                }
+            });
+        }
+
+        addTooltips();
+
+        // Cerrar sidebar al hacer clic fuera en móvil
+        document.addEventListener('click', function(event) {
+            if (window.innerWidth <= 768) {
+                if (!sidebar.contains(event.target) && !menuToggle.contains(event.target)) {
+                    sidebar.classList.remove('active');
+                }
+            }
+        });
     });
 </script>

@@ -1,7 +1,7 @@
 // assets/js/main.js
 // Funciones globales del sistema
 
-console.log('Sistema Ferretería - Inicializado correctamente');
+console.log('Sistema Punto de Venta - Inicializado correctamente');
 
 // Función para mostrar notificaciones
 function showNotification(message, type = 'success') {

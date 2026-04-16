@@ -3,7 +3,7 @@
 
 session_start();
 session_destroy();
-header('Location: /practicas/ferreteria/views/login/index.php');
+header('Location: /practicas/punto-venta/views/login/index.php');
 exit();
 
 
@@ -31,5 +31,5 @@ if (isset($_COOKIE[session_name()])) {
 }
 
 // Redirigir al login
-header('Location: /practicas/ferreteria/views/login/index.php');
+header('Location: /practicas/punto-venta/views/login/index.php');
 exit();

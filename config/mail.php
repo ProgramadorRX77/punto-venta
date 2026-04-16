@@ -10,8 +10,8 @@ define('SMTP_HOST', 'smtp.gmail.com'); // Cambiar según tu proveedor
 define('SMTP_PORT', 587);
 define('SMTP_USER', 'tu_correo@gmail.com');
 define('SMTP_PASS', 'tu_contraseña_o_app_password');
-define('SMTP_FROM', 'notificaciones@ferreteria.com');
-define('SMTP_FROM_NAME', 'Sistema Ferretería');
+define('SMTP_FROM', 'notificaciones@punto_venta.com');
+define('SMTP_FROM_NAME', 'Sistema Punto de Venta');
 
 // Configuración de notificaciones
 define('NOTIFY_LOW_STOCK', true);
@@ -22,8 +22,8 @@ define('NOTIFY_SALES_AMOUNT', 10000); // Notificar ventas mayores a RD$10,000
 
 // Emails de administradores
 define('ADMIN_EMAILS', [
-    'admin1@ferreteria.com',
-    'admin2@ferreteria.com'
+    'admin1@punto_venta.com',
+    'admin2@punto_venta.com'
 ]);
 
 // Usar PHPMailer
@@ -139,7 +139,7 @@ class Mailer
      */
     public function sendDailyReport($data)
     {
-        $subject = "📊 Reporte Diario - Ferretería - " . date('d/m/Y');
+        $subject = "📊 Reporte Diario - Punto de Venta - " . date('d/m/Y');
 
         ob_start();
         include __DIR__ . '/../templates/emails/daily_report.php';

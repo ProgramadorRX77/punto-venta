@@ -21,7 +21,7 @@ class ProductController
         SessionManager::init();
 
         if (!SessionManager::isAdmin()) {
-            header('Location: /practicas/ferreteria/views/login/index.php');
+            header('Location: /practicas/punto-venta/views/login/index.php');
             exit();
         }
     }

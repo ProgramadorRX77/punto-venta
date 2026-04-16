@@ -24,7 +24,7 @@ class SaleController
         SessionManager::init();
 
         if (!SessionManager::isAuthenticated()) {
-            header('Location: /practicas/ferreteria/views/login/index.php');
+            header('Location: /practicas/punto-venta/views/login/index.php');
             exit();
         }
     }
@@ -164,9 +164,9 @@ class SaleController
             foreach ($products as $product) {
                 $imageUrl = null;
                 if (!empty($product['image_url'])) {
-                    $filePath = $_SERVER['DOCUMENT_ROOT'] . '/practicas/ferreteria/uploads/products/' . $product['image_url'];
+                    $filePath = $_SERVER['DOCUMENT_ROOT'] . '/practicas/punto-venta/uploads/products/' . $product['image_url'];
                     if (file_exists($filePath)) {
-                        $imageUrl = '/practicas/ferreteria/uploads/products/' . $product['image_url'];
+                        $imageUrl = '/practicas/punto-venta/uploads/products/' . $product['image_url'];
                     }
                 }
 
@@ -225,7 +225,7 @@ class SaleController
                     'name' => $product['name'],
                     'price' => floatval($product['price']),
                     'stock' => intval($product['stock']),
-                    'image_url' => $product['image_url'] ? '/practicas/ferreteria/uploads/products/' . $product['image_url'] : null
+                    'image_url' => $product['image_url'] ? '/practicas/punto-venta/uploads/products/' . $product['image_url'] : null
                 ];
             }
 

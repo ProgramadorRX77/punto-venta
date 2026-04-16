@@ -4,68 +4,68 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-        }
+    body {
+        font-family: Arial, sans-serif;
+        line-height: 1.6;
+        color: #333;
+    }
 
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 20px;
-        }
+    .container {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 20px;
+    }
 
-        .header {
-            background: #3498db;
-            color: white;
-            padding: 20px;
-            text-align: center;
-            border-radius: 5px 5px 0 0;
-        }
+    .header {
+        background: #3498db;
+        color: white;
+        padding: 20px;
+        text-align: center;
+        border-radius: 5px 5px 0 0;
+    }
 
-        .content {
-            background: #f9f9f9;
-            padding: 20px;
-            border: 1px solid #ddd;
-            border-top: none;
-            border-radius: 0 0 5px 5px;
-        }
+    .content {
+        background: #f9f9f9;
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-top: none;
+        border-radius: 0 0 5px 5px;
+    }
 
-        .info-box {
-            background: white;
-            padding: 15px;
-            border-radius: 5px;
-            margin: 15px 0;
-        }
+    .info-box {
+        background: white;
+        padding: 15px;
+        border-radius: 5px;
+        margin: 15px 0;
+    }
 
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid #eee;
-        }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #eee;
+    }
 
-        .info-row:last-child {
-            border-bottom: none;
-        }
+    .info-row:last-child {
+        border-bottom: none;
+    }
 
-        .difference-positive {
-            color: #27ae60;
-            font-weight: bold;
-        }
+    .difference-positive {
+        color: #27ae60;
+        font-weight: bold;
+    }
 
-        .difference-negative {
-            color: #e74c3c;
-            font-weight: bold;
-        }
+    .difference-negative {
+        color: #e74c3c;
+        font-weight: bold;
+    }
 
-        .footer {
-            margin-top: 20px;
-            text-align: center;
-            font-size: 12px;
-            color: #777;
-        }
+    .footer {
+        margin-top: 20px;
+        text-align: center;
+        font-size: 12px;
+        color: #777;
+    }
     </style>
 </head>
 
@@ -116,7 +116,8 @@
                 </div>
                 <div class="info-row">
                     <strong>Diferencia:</strong>
-                    <span class="<?php echo $cashData['difference'] >= 0 ? 'difference-positive' : 'difference-negative'; ?>">
+                    <span
+                        class="<?php echo $cashData['difference'] >= 0 ? 'difference-positive' : 'difference-negative'; ?>">
                         RD$ <?php echo number_format($cashData['difference'], 2); ?>
                         (<?php echo $cashData['difference'] >= 0 ? 'Sobrante' : 'Faltante'; ?>)
                     </span>
@@ -124,11 +125,11 @@
             </div>
 
             <?php if (!empty($cashData['notes'])): ?>
-                <p><strong>Notas:</strong><br><?php echo nl2br(htmlspecialchars($cashData['notes'])); ?></p>
+            <p><strong>Notas:</strong><br><?php echo nl2br(htmlspecialchars($cashData['notes'])); ?></p>
             <?php endif; ?>
 
             <div class="footer">
-                <p>Este es un mensaje automático del Sistema de Ferretería.<br>
+                <p>Este es un mensaje automático del Sistema de Punto de Venta.<br>
                     Por favor no responder a este correo.</p>
                 <p><?php echo date('d/m/Y H:i:s'); ?></p>
             </div>

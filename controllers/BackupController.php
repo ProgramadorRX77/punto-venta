@@ -19,25 +19,33 @@ class BackupController
 
         // Solo administradores pueden gestionar backups
         if (!SessionManager::isAdmin()) {
-            header('Location: /practicas/ferreteria/views/login/index.php');
+            header('Location: /practicas/punto-venta/views/login/index.php');
             exit();
         }
     }
 
     /**
-     * Crear backup manual
+     * Obtener lista de backups
      */
-    public function createManualBackup()
+    public function getBackups()
     {
-        return $this->backup->createBackup('manual');
+        return $this->backup->listBackups();
     }
 
     /**
-     * Listar backups
+     * Obtener estadísticas
      */
-    public function listBackups()
+    public function getStats()
     {
-        return $this->backup->listBackups();
+        return $this->backup->getStats();
+    }
+
+    /**
+     * Crear backup manual
+     */
+    public function createBackup()
+    {
+        return $this->backup->createBackup('manual');
     }
 
     /**
@@ -45,21 +53,6 @@ class BackupController
      */
     public function restoreBackup($filename)
     {
-        // Verificar que el archivo existe
-        $backups = $this->backup->listBackups();
-        $exists = false;
-
-        foreach ($backups as $backup) {
-            if ($backup['filename'] === $filename) {
-                $exists = true;
-                break;
-            }
-        }
-
-        if (!$exists) {
-            return ['success' => false, 'message' => 'Backup no encontrado'];
-        }
-
         return $this->backup->restoreBackup($filename);
     }
 
@@ -78,24 +71,4 @@ class BackupController
     {
         return $this->backup->deleteBackup($filename);
     }
-
-    /**
-     * Programar backup automático (cron)
-     */
-    public function autoBackup()
-    {
-        return $this->backup->createBackup('auto');
-    }
-}
-
-// Agregar al método createManualBackup()
-public function createManualBackup() {
-    $result = $this->backup->createBackup('manual');
-    
-    // Notificar resultado
-    require_once __DIR__ . '/NotificationController.php';
-    $notificationController = new NotificationController();
-    $notificationController->notifyBackup($result);
-    
-    return $result;
 }

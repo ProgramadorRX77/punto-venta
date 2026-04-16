@@ -201,7 +201,7 @@ class Sale
                     // Crear usuario por defecto si no existe ninguno
                     $password = password_hash('admin123', PASSWORD_DEFAULT);
                     $createUser = "INSERT INTO users (username, password, email, full_name, role, is_active) 
-                               VALUES ('admin', :password, 'admin@ferreteria.com', 'Administrador', 'admin', 1)";
+                               VALUES ('admin', :password, 'admin@punto_venta.com', 'Administrador', 'admin', 1)";
                     $createStmt = $this->conn->prepare($createUser);
                     $createStmt->bindParam(':password', $password);
                     $createStmt->execute();

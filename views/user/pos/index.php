@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../../config/session.php';
 // Verificar sesión
 SessionManager::init();
 if (!SessionManager::isAuthenticated()) {
-    header('Location: /practicas/ferreteria/views/login/index.php');
+    header('Location: /practicas/punto-venta/views/login/index.php');
     exit();
 }
 

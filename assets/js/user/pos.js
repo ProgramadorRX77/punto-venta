@@ -16,16 +16,16 @@ function cargarProductos() {
     const grid = document.getElementById('productsGrid');
     grid.innerHTML = '<div class="loading">Cargando...</div>';
 
-    fetch('/practicas/ferreteria/api/pos_api.php?action=get_products')
+    fetch('/practicas/punto-venta/api/pos_api.php?action=get_products')
         .then(res => res.json())
         .then(productos => {
             grid.innerHTML = '';
             productos.forEach(p => {
-                const urlImg = p.image_url && p.image_url !== '' ? p.image_url : '/practicas/ferreteria/assets/img/no-image.png';
+                const urlImg = p.image_url && p.image_url !== '' ? p.image_url : '/practicas/punto-venta/assets/img/no-image.png';
                 grid.innerHTML += `
                     <div class="product-card" onclick="agregarAlCarrito(${p.id}, '${p.name}', ${p.price})">
                         <div style="height:100px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; border-radius:8px; margin-bottom:8px;">
-                            <img src="${urlImg}" style="max-width:80%; max-height:80%;" onerror="this.src='/practicas/ferreteria/assets/img/no-image.png'">
+                            <img src="${urlImg}" style="max-width:80%; max-height:80%;" onerror="this.src='/practicas/punto-venta/assets/img/no-image.png'">
                         </div>
                         <div class="product-code">${p.code}</div>
                         <div class="product-name">${p.name}</div>
@@ -45,16 +45,17 @@ function buscarProductos() {
     const grid = document.getElementById('productsGrid');
     grid.innerHTML = '<div class="loading">Buscando...</div>';
 
-    fetch(`/practicas/ferreteria/api/pos_api.php?action=search_products&term=${term}`)
+    fetch(`/ppunto-venta/api/pos_api.php?action=search_products&term=${term}`)
         .then(res => res.json())
         .then(productos => {
             grid.innerHTML = '';
             productos.forEach(p => {
-                const urlImg = p.image_url && p.image_url !== '' ? p.image_url : '/practicas/ferreteria/assets/img/no-image.png';
+                const urlImg = p.image_url && p.image_url !== '' ? p.image_url : '/practicas/punto-venta
+                    / assets / img / no - image.png';
                 grid.innerHTML += `
                     <div class="product-card" onclick="agregarAlCarrito(${p.id}, '${p.name}', ${p.price})">
                         <div style="height:100px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; border-radius:8px; margin-bottom:8px;">
-                            <img src="${urlImg}" style="max-width:80%; max-height:80%;" onerror="this.src='/practicas/ferreteria/assets/img/no-image.png'">
+                            <img src="${urlImg}" style="max-width:80%; max-height:80%;" onerror="this.src='/ppunto-venta/assets/img/no-image.png'">
                         </div>
                         <div class="product-code">${p.code}</div>
                         <div class="product-name">${p.name}</div>
@@ -70,7 +71,7 @@ function agregarPorCodigo() {
     const codigo = document.getElementById('barcode').value;
     if (!codigo) return;
 
-    fetch(`/practicas/ferreteria/api/pos_api.php?action=get_product_by_code&code=${codigo}`)
+    fetch(`/practicas/punto-venta/api/pos_api.php?action=get_product_by_code&code=${codigo}`)
         .then(res => res.json())
         .then(p => {
             if (p) agregarAlCarrito(p.id, p.name, p.price);
@@ -153,7 +154,7 @@ function procesarVenta() {
         items: cart.map(i => ({ product_id: i.id, quantity: i.cantidad, price: i.precio, subtotal: i.precio * i.cantidad }))
     };
 
-    fetch('/practicas/ferreteria/api/pos_api.php', {
+    fetch('/practicas/punto-venta/api/pos_api.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'process_sale', data })

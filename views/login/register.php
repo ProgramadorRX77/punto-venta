@@ -4,9 +4,9 @@ require_once __DIR__ . '/../../config/session.php';
 // Si ya está logueado, redirigir
 if (SessionManager::isAuthenticated()) {
     if (SessionManager::isAdmin()) {
-        header('Location: /practicas/ferreteria/views/admin/dashboard.php');
+        header('Location: /practicas/punto-venta/views/admin/dashboard.php');
     } else {
-        header('Location: /practicas/ferreteria/views/user/dashboard.php');
+        header('Location: /practicas/punto-venta/views/user/dashboard.php');
     }
     exit();
 }

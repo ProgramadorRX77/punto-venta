@@ -19,7 +19,7 @@ class ReportController
 
         // Verificar que sea administrador
         if (!SessionManager::isAdmin()) {
-            header('Location: /practicas/ferreteria/views/login/index.php');
+            header('Location: /practicas/punto-venta/views/login/index.php');
             exit();
         }
     }
@@ -29,40 +29,137 @@ class ReportController
      */
     public function getDashboardData()
     {
-        $today = date('Y-m-d');
-        $weekAgo = date('Y-m-d', strtotime('-7 days'));
-        $monthAgo = date('Y-m-d', strtotime('-30 days'));
+        try {
+            $database = new Database();
+            $conn = $database->getConnection();
 
-        // Datos de hoy
-        $todaySummary = $this->report->getDailySummary($today);
+            $today = date('Y-m-d');
+            $weekAgo = date('Y-m-d', strtotime('-7 days'));
+            $monthAgo = date('Y-m-d', strtotime('-30 days'));
+            $year = date('Y');
 
-        // Datos de la semana
-        $weeklySales = $this->report->getSalesByPeriod($weekAgo, $today);
+            // 1. Ventas de los últimos 7 días
+            $weeklyQuery = "SELECT 
+                            CAST(created_at AS DATE) as date,
+                            COUNT(*) as total_sales,
+                            ISNULL(SUM(total), 0) as total_amount
+                        FROM sales 
+                        WHERE created_at >= :weekAgo 
+                            AND is_void = 0
+                        GROUP BY CAST(created_at AS DATE)
+                        ORDER BY date ASC";
 
-        // Datos del mes
-        $monthlySummary = $this->report->getMonthlySummary();
+            $stmt = $conn->prepare($weeklyQuery);
+            $stmt->bindParam(':weekAgo', $weekAgo);
+            $stmt->execute();
+            $weeklySales = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Productos más vendidos
-        $topProducts = $this->report->getTopProducts(5);
+            // 2. Ventas por hora (hoy)
+            $hourlyQuery = "SELECT 
+                            DATEPART(hour, created_at) as hour,
+                            COUNT(*) as total_sales,
+                            ISNULL(SUM(total), 0) as total_amount
+                        FROM sales 
+                        WHERE CAST(created_at AS DATE) = :today 
+                            AND is_void = 0
+                        GROUP BY DATEPART(hour, created_at)
+                        ORDER BY hour ASC";
 
-        // Resumen de inventario
-        $inventorySummary = $this->report->getInventorySummary();
+            $stmt = $conn->prepare($hourlyQuery);
+            $stmt->bindParam(':today', $today);
+            $stmt->execute();
+            $hourlySales = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Stock bajo
-        $lowStock = $this->report->getLowStockProducts(10);
+            // 3. Productos más vendidos (top 5)
+            $topProductsQuery = "SELECT TOP 5
+                                p.name,
+                                SUM(sd.quantity) as total_quantity
+                            FROM sale_details sd
+                            INNER JOIN products p ON sd.product_id = p.id
+                            INNER JOIN sales s ON sd.sale_id = s.id
+                            WHERE s.is_void = 0
+                            GROUP BY p.name
+                            ORDER BY total_quantity DESC";
 
-        // Ventas por hora (hoy)
-        $salesByHour = $this->report->getSalesByHour($today);
+            $stmt = $conn->prepare($topProductsQuery);
+            $stmt->execute();
+            $topProducts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return [
-            'today' => $todaySummary,
-            'weekly_sales' => $weeklySales,
-            'monthly' => $monthlySummary,
-            'top_products' => $topProducts,
-            'inventory' => $inventorySummary,
-            'low_stock' => $lowStock,
-            'sales_by_hour' => $salesByHour
-        ];
+            // 4. Ventas mensuales
+            $monthlyQuery = "SELECT 
+                            MONTH(created_at) as month,
+                            COUNT(*) as total_sales,
+                            ISNULL(SUM(total), 0) as total_amount
+                        FROM sales 
+                        WHERE YEAR(created_at) = :year 
+                            AND is_void = 0
+                        GROUP BY MONTH(created_at)
+                        ORDER BY month ASC";
+
+            $stmt = $conn->prepare($monthlyQuery);
+            $stmt->bindParam(':year', $year);
+            $stmt->execute();
+            $monthlySales = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // 5. Resumen de inventario
+            $inventoryQuery = "SELECT 
+                            COUNT(*) as total_products,
+                            SUM(stock) as total_stock,
+                            SUM(stock * price) as total_value,
+                            COUNT(CASE WHEN stock <= min_stock THEN 1 END) as low_stock_products
+                        FROM products 
+                        WHERE is_active = 1";
+
+            $stmt = $conn->prepare($inventoryQuery);
+            $stmt->execute();
+            $inventorySummary = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            // 6. Ventas de hoy
+            $todayQuery = "SELECT 
+                            COUNT(*) as total_sales,
+                            ISNULL(SUM(total), 0) as total_amount
+                        FROM sales 
+                        WHERE CAST(created_at AS DATE) = :today 
+                            AND is_void = 0";
+
+            $stmt = $conn->prepare($todayQuery);
+            $stmt->bindParam(':today', $today);
+            $stmt->execute();
+            $todaySummary = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            // 7. Productos con stock bajo
+            $lowStockQuery = "SELECT TOP 10
+                            id, code, name, stock, min_stock,
+                            (min_stock - stock) as shortage
+                        FROM products 
+                        WHERE stock <= min_stock AND is_active = 1
+                        ORDER BY stock ASC";
+
+            $stmt = $conn->prepare($lowStockQuery);
+            $stmt->execute();
+            $lowStock = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return [
+                'today' => $todaySummary ?: ['total_sales' => 0, 'total_amount' => 0],
+                'weekly_sales' => $weeklySales,
+                'monthly' => $monthlySales,
+                'top_products' => $topProducts,
+                'inventory' => $inventorySummary ?: ['total_products' => 0, 'total_stock' => 0, 'total_value' => 0, 'low_stock_products' => 0],
+                'low_stock' => $lowStock,
+                'sales_by_hour' => $hourlySales
+            ];
+        } catch (Exception $e) {
+            error_log("Error en getDashboardData: " . $e->getMessage());
+            return [
+                'today' => ['total_sales' => 0, 'total_amount' => 0],
+                'weekly_sales' => [],
+                'monthly' => [],
+                'top_products' => [],
+                'inventory' => ['total_products' => 0, 'total_stock' => 0, 'total_value' => 0, 'low_stock_products' => 0],
+                'low_stock' => [],
+                'sales_by_hour' => []
+            ];
+        }
     }
 
     /**

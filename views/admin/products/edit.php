@@ -46,17 +46,17 @@ include_once __DIR__ . '/../../../includes/header.php';
 
         <div class="content-body">
             <?php if ($error): ?>
-                <div class="alert alert-error">
-                    <i class="fas fa-exclamation-circle"></i>
-                    <?php echo $error; ?>
-                </div>
+            <div class="alert alert-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <?php echo $error; ?>
+            </div>
             <?php endif; ?>
 
             <?php if ($success): ?>
-                <div class="alert alert-success">
-                    <i class="fas fa-check-circle"></i>
-                    <?php echo $success; ?>
-                </div>
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i>
+                <?php echo $success; ?>
+            </div>
             <?php endif; ?>
 
             <form method="POST" action="" class="product-form">
@@ -78,7 +78,8 @@ include_once __DIR__ . '/../../../includes/header.php';
 
                         <div class="form-group">
                             <label for="description">Descripción</label>
-                            <textarea id="description" name="description" rows="4"><?php echo htmlspecialchars($data['product']['description']); ?></textarea>
+                            <textarea id="description" name="description"
+                                rows="4"><?php echo htmlspecialchars($data['product']['description']); ?></textarea>
                         </div>
 
                         <div class="form-row">
@@ -104,10 +105,10 @@ include_once __DIR__ . '/../../../includes/header.php';
                                 <select id="provider_id" name="provider_id">
                                     <option value="">Seleccione un proveedor</option>
                                     <?php foreach ($data['providers'] as $provider): ?>
-                                        <option value="<?php echo $provider['id']; ?>"
-                                            <?php echo ($data['product']['provider_id'] == $provider['id']) ? 'selected' : ''; ?>>
-                                            <?php echo htmlspecialchars($provider['company_name']); ?>
-                                        </option>
+                                    <option value="<?php echo $provider['id']; ?>"
+                                        <?php echo ($data['product']['provider_id'] == $provider['id']) ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($provider['company_name']); ?>
+                                    </option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -147,13 +148,13 @@ include_once __DIR__ . '/../../../includes/header.php';
                         </div>
 
                         <?php if ($data['product']['image_url']): ?>
-                            <div class="form-group">
-                                <label>Imagen Actual</label>
-                                <div class="current-image">
-                                    <img src="/practicas/ferreteria/uploads/products/<?php echo $data['product']['image_url']; ?>"
-                                        alt="Imagen actual" style="max-width: 150px;">
-                                </div>
+                        <div class="form-group">
+                            <label>Imagen Actual</label>
+                            <div class="current-image">
+                                <img src="/practicas/punto-venta/uploads/products/<?php echo $data['product']['image_url']; ?>"
+                                    alt="Imagen actual" style="max-width: 150px;">
                             </div>
+                        </div>
                         <?php endif; ?>
                     </div>
                 </div>

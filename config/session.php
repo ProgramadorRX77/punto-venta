@@ -112,15 +112,15 @@ class SessionManager
         self::init();
 
         if (!self::isAuthenticated()) {
-            header('Location: /practicas/ferreteria/views/login/index.php');
+            header('Location: /practicas/punto-venta/views/login/index.php');
             exit();
         }
 
         if ($requiredRole && self::get('user_role') !== $requiredRole) {
             if (self::isAdmin()) {
-                header('Location: /practicas/ferreteria/views/admin/dashboard.php');
+                header('Location: /practicas/punto-venta/views/admin/dashboard.php');
             } else {
-                header('Location: /practicas/ferreteria/views/user/dashboard.php');
+                header('Location: /practicas/punto-venta/views/user/dashboard.php');
             }
             exit();
         }

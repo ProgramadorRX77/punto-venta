@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../../config/session.php';
 
 // Solo administradores pueden acceder
 if (!SessionManager::isAdmin()) {
-    header('Location: /practicas/ferreteria/views/login/index.php');
+    header('Location: /practicas/punto-venta/views/login/index.php');
     exit();
 }
 
@@ -38,7 +38,8 @@ include_once __DIR__ . '/../../../includes/header.php';
                     </div>
                     <div class="form-group">
                         <label>Contraseña:</label>
-                        <input type="password" id="smtp_pass" value="<?php echo str_repeat('*', strlen(SMTP_PASS)); ?>" class="form-control">
+                        <input type="password" id="smtp_pass" value="<?php echo str_repeat('*', strlen(SMTP_PASS)); ?>"
+                            class="form-control">
                         <small>Dejar en blanco para mantener la contraseña actual</small>
                     </div>
                 </div>
@@ -47,13 +48,15 @@ include_once __DIR__ . '/../../../includes/header.php';
                     <h3>Alertas de Stock</h3>
                     <div class="form-group">
                         <label class="checkbox-label">
-                            <input type="checkbox" id="notify_low_stock" <?php echo NOTIFY_LOW_STOCK ? 'checked' : ''; ?>>
+                            <input type="checkbox" id="notify_low_stock"
+                                <?php echo NOTIFY_LOW_STOCK ? 'checked' : ''; ?>>
                             <span>Notificar cuando el stock sea bajo</span>
                         </label>
                     </div>
                     <div class="form-group">
                         <label>Umbral de stock bajo:</label>
-                        <input type="number" id="low_stock_threshold" value="<?php echo LOW_STOCK_THRESHOLD; ?>" class="form-control">
+                        <input type="number" id="low_stock_threshold" value="<?php echo LOW_STOCK_THRESHOLD; ?>"
+                            class="form-control">
                         <small>Número mínimo de unidades para considerar stock bajo</small>
                     </div>
                 </div>
@@ -62,13 +65,15 @@ include_once __DIR__ . '/../../../includes/header.php';
                     <h3>Reportes Diarios</h3>
                     <div class="form-group">
                         <label class="checkbox-label">
-                            <input type="checkbox" id="notify_daily_report" <?php echo NOTIFY_DAILY_REPORT ? 'checked' : ''; ?>>
+                            <input type="checkbox" id="notify_daily_report"
+                                <?php echo NOTIFY_DAILY_REPORT ? 'checked' : ''; ?>>
                             <span>Enviar reporte diario por email</span>
                         </label>
                     </div>
                     <div class="form-group">
                         <label>Hora de envío:</label>
-                        <input type="time" id="daily_report_time" value="<?php echo DAILY_REPORT_TIME; ?>" class="form-control">
+                        <input type="time" id="daily_report_time" value="<?php echo DAILY_REPORT_TIME; ?>"
+                            class="form-control">
                     </div>
                 </div>
 
@@ -76,7 +81,8 @@ include_once __DIR__ . '/../../../includes/header.php';
                     <h3>Alertas de Ventas</h3>
                     <div class="form-group">
                         <label>Notificar ventas mayores a (RD$):</label>
-                        <input type="number" id="notify_sales_amount" value="<?php echo NOTIFY_SALES_AMOUNT; ?>" class="form-control">
+                        <input type="number" id="notify_sales_amount" value="<?php echo NOTIFY_SALES_AMOUNT; ?>"
+                            class="form-control">
                     </div>
                 </div>
 
@@ -84,7 +90,8 @@ include_once __DIR__ . '/../../../includes/header.php';
                     <h3>Administradores</h3>
                     <div class="form-group">
                         <label>Emails de administradores:</label>
-                        <textarea id="admin_emails" rows="4" class="form-control"><?php echo implode("\n", ADMIN_EMAILS); ?></textarea>
+                        <textarea id="admin_emails" rows="4"
+                            class="form-control"><?php echo implode("\n", ADMIN_EMAILS); ?></textarea>
                         <small>Un email por línea</small>
                     </div>
                 </div>
