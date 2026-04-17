@@ -249,16 +249,19 @@ class SaleController
      */
     public function processSale($data)
     {
-        error_log("=== INICIANDO processSale ===");
+        error_log("=== processSale iniciado ===");
         error_log("Datos recibidos: " . print_r($data, true));
 
         if (empty($data['items'])) {
+            error_log("Error: No hay items");
             return ['success' => false, 'message' => 'No hay productos en el carrito'];
         }
 
         // Verificar stock
         foreach ($data['items'] as $item) {
             $product = $this->product->getById($item['product_id']);
+            error_log("Producto ID {$item['product_id']}: " . ($product ? $product['name'] : 'NO ENCONTRADO'));
+
             if (!$product) {
                 return ['success' => false, 'message' => "Producto no encontrado"];
             }
@@ -275,16 +278,10 @@ class SaleController
         $tax = $subtotal * 0.18;
         $total = $subtotal + $tax;
 
-        // Obtener user_id válido
+        error_log("Subtotal: $subtotal, Tax: $tax, Total: $total");
+
         $user_id = SessionManager::get('user_id');
-        if (!$user_id) {
-            $query = "SELECT TOP 1 id FROM users WHERE role = 'admin'";
-            $conn = (new Database())->getConnection();
-            $stmt = $conn->prepare($query);
-            $stmt->execute();
-            $user = $stmt->fetch(PDO::FETCH_ASSOC);
-            $user_id = $user['id'];
-        }
+        error_log("User ID: " . $user_id);
 
         $saleData = [
             'user_id' => $user_id,
@@ -296,47 +293,11 @@ class SaleController
             'items' => $data['items']
         ];
 
-        // Crear la venta
         $result = $this->sale->create($saleData);
+        error_log("Resultado create: " . print_r($result, true));
 
         if ($result['success']) {
-            // ===== ACTUALIZAR CAJA =====
-            try {
-                $cashRegister = new CashRegister();
-                $openCashier = $cashRegister->getOpenCashier();
-
-                if ($openCashier) {
-                    $field = '';
-                    switch ($saleData['payment_method']) {
-                        case 'cash':
-                            $field = 'cash_sales';
-                            break;
-                        case 'card':
-                            $field = 'card_sales';
-                            break;
-                        case 'transfer':
-                            $field = 'transfer_sales';
-                            break;
-                    }
-
-                    if ($field) {
-                        $conn = (new Database())->getConnection();
-                        $updateQuery = "UPDATE cash_register SET $field = $field + :amount WHERE id = :id";
-                        $updateStmt = $conn->prepare($updateQuery);
-                        $updateStmt->bindParam(':amount', $total);
-                        $updateStmt->bindParam(':id', $openCashier['id']);
-                        $updateStmt->execute();
-                        error_log("Caja actualizada: $field + $total para caja ID: " . $openCashier['id']);
-                    }
-                } else {
-                    error_log("No hay caja abierta para actualizar");
-                }
-            } catch (Exception $e) {
-                error_log("Error al actualizar caja: " . $e->getMessage());
-            }
-
             $saleDetails = $this->sale->getById($result['sale_id']);
-
             return [
                 'success' => true,
                 'message' => 'Venta procesada exitosamente',
@@ -348,7 +309,6 @@ class SaleController
                 'items' => $saleDetails['items']
             ];
         } else {
-            error_log("Error en create: " . ($result['message'] ?? 'Error desconocido'));
             return $result;
         }
     }

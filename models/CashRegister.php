@@ -48,33 +48,60 @@ class CashRegister
     }
 
     /**
-     * Abrir caja
+     * Abrir caja - CON VERIFICACIÓN DE USER_ID
      */
     public function open($userId, $openingAmount, $notes = '')
     {
+        // Verificar que el usuario existe
+        $checkUser = "SELECT id FROM users WHERE id = :id";
+        $checkStmt = $this->conn->prepare($checkUser);
+        $checkStmt->bindParam(':id', $userId);
+        $checkStmt->execute();
+
+        if (!$checkStmt->fetch()) {
+            // Buscar un usuario administrador
+            $getAdmin = "SELECT TOP 1 id FROM users WHERE role = 'admin'";
+            $adminStmt = $this->conn->prepare($getAdmin);
+            $adminStmt->execute();
+            $admin = $adminStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($admin) {
+                $userId = $admin['id'];
+            } else {
+                return ['success' => false, 'message' => 'No hay usuarios válidos en el sistema'];
+            }
+        }
+
+        // Verificar si ya hay una caja abierta
         if ($this->hasOpenCashier()) {
             return ['success' => false, 'message' => 'Ya hay una caja abierta'];
         }
 
-        $query = "INSERT INTO " . $this->table . " 
+        try {
+            $query = "INSERT INTO " . $this->table . " 
                   (user_id, opening_amount, notes, status) 
                   VALUES 
                   (:user_id, :opening_amount, :notes, 'open')";
 
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':user_id', $userId);
-        $stmt->bindParam(':opening_amount', $openingAmount);
-        $stmt->bindParam(':notes', $notes);
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':user_id', $userId);
+            $stmt->bindParam(':opening_amount', $openingAmount);
+            $stmt->bindParam(':notes', $notes);
 
-        if ($stmt->execute()) {
-            return [
-                'success' => true,
-                'message' => 'Caja abierta exitosamente',
-                'id' => $this->conn->lastInsertId()
-            ];
+            if ($stmt->execute()) {
+                return [
+                    'success' => true,
+                    'message' => 'Caja abierta exitosamente',
+                    'id' => $this->conn->lastInsertId()
+                ];
+            } else {
+                $error = $stmt->errorInfo();
+                return ['success' => false, 'message' => 'Error al abrir la caja: ' . $error[2]];
+            }
+        } catch (PDOException $e) {
+            error_log("Error al abrir caja: " . $e->getMessage());
+            return ['success' => false, 'message' => 'Error al abrir la caja: ' . $e->getMessage()];
         }
-
-        return ['success' => false, 'message' => 'Error al abrir la caja'];
     }
 
     /**
@@ -161,23 +188,24 @@ class CashRegister
         return $stmt->execute();
     }
 
-    /**
-     * Cerrar caja
+    /* Cerrar caja - CORREGIDO
      */
     public function close($cashierId, $closingAmount, $notes = '', $userId)
     {
-        $cashier = $this->getById($cashierId);
-        if (!$cashier) {
-            return ['success' => false, 'message' => 'Caja no encontrada'];
-        }
+        try {
+            $cashier = $this->getById($cashierId);
+            if (!$cashier) {
+                return ['success' => false, 'message' => 'Caja no encontrada'];
+            }
 
-        $expectedAmount = $cashier['opening_amount'] +
-            $cashier['cash_sales'] -
-            $cashier['expenses'];
+            // Calcular monto esperado
+            $expectedAmount = $cashier['opening_amount'] +
+                $cashier['cash_sales'] -
+                $cashier['expenses'];
 
-        $difference = $closingAmount - $expectedAmount;
+            $difference = $closingAmount - $expectedAmount;
 
-        $query = "UPDATE " . $this->table . " 
+            $query = "UPDATE " . $this->table . " 
                   SET closing_amount = :closing_amount,
                       expected_amount = :expected_amount,
                       closing_date = GETDATE(),
@@ -186,24 +214,29 @@ class CashRegister
                       closed_by = :closed_by
                   WHERE id = :id";
 
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':closing_amount', $closingAmount);
-        $stmt->bindParam(':expected_amount', $expectedAmount);
-        $stmt->bindParam(':notes', $notes);
-        $stmt->bindParam(':difference', $difference);
-        $stmt->bindParam(':closed_by', $userId);
-        $stmt->bindParam(':id', $cashierId);
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':closing_amount', $closingAmount);
+            $stmt->bindParam(':expected_amount', $expectedAmount);
+            $stmt->bindParam(':notes', $notes);
+            $stmt->bindParam(':difference', $difference);
+            $stmt->bindParam(':closed_by', $userId);
+            $stmt->bindParam(':id', $cashierId);
 
-        if ($stmt->execute()) {
-            return [
-                'success' => true,
-                'message' => 'Caja cerrada exitosamente',
-                'expected' => $expectedAmount,
-                'difference' => $difference
-            ];
+            if ($stmt->execute()) {
+                return [
+                    'success' => true,
+                    'message' => 'Caja cerrada exitosamente',
+                    'expected' => $expectedAmount,
+                    'difference' => $difference
+                ];
+            } else {
+                $error = $stmt->errorInfo();
+                return ['success' => false, 'message' => 'Error al cerrar la caja: ' . $error[2]];
+            }
+        } catch (PDOException $e) {
+            error_log("Error al cerrar caja: " . $e->getMessage());
+            return ['success' => false, 'message' => 'Error al cerrar la caja: ' . $e->getMessage()];
         }
-
-        return ['success' => false, 'message' => 'Error al cerrar la caja'];
     }
 
     /**
@@ -281,5 +314,136 @@ class CashRegister
         $stmt->execute();
 
         return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Obtener todo el historial sin paginación (para exportar)
+     */
+    public function getAllHistory()
+    {
+        try {
+            $query = "SELECT cr.*, 
+                  u1.full_name as user_name,
+                  u2.full_name as closed_by_name
+                  FROM " . $this->table . " cr
+                  LEFT JOIN users u1 ON cr.user_id = u1.id
+                  LEFT JOIN users u2 ON cr.closed_by = u2.id
+                  ORDER BY cr.opening_date DESC";
+
+            $stmt = $this->conn->prepare($query);
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("Error en getAllHistory: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    public function getHistoryByDate($startDate = null, $endDate = null)
+    {
+        try {
+            $query = "SELECT cr.*, u1.full_name as user_name
+                  FROM " . $this->table . " cr
+                  LEFT JOIN users u1 ON cr.user_id = u1.id
+                  WHERE 1=1";
+
+            if ($startDate && $endDate) {
+                $query .= " AND CAST(cr.opening_date AS DATE) BETWEEN :start_date AND :end_date";
+            }
+
+            $query .= " ORDER BY cr.opening_date DESC";
+
+            $stmt = $this->conn->prepare($query);
+
+            if ($startDate && $endDate) {
+                $stmt->bindParam(':start_date', $startDate);
+                $stmt->bindParam(':end_date', $endDate);
+            }
+
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("Error en getHistoryByDate: " . $e->getMessage());
+            return [];
+        }
+    }
+
+
+    /**
+     * Obtener historial con filtros de fecha
+     */
+    public function getHistoryWithFilters($limit = 30, $offset = 0, $startDate = null, $endDate = null)
+    {
+        try {
+            $query = "SELECT cr.*, u1.full_name as user_name
+                  FROM " . $this->table . " cr
+                  LEFT JOIN users u1 ON cr.user_id = u1.id
+                  WHERE 1=1";
+
+            if ($startDate && $endDate) {
+                $query .= " AND CAST(cr.opening_date AS DATE) BETWEEN :start_date AND :end_date";
+            } elseif ($startDate) {
+                $query .= " AND CAST(cr.opening_date AS DATE) >= :start_date";
+            } elseif ($endDate) {
+                $query .= " AND CAST(cr.opening_date AS DATE) <= :end_date";
+            }
+
+            $query .= " ORDER BY cr.opening_date DESC";
+
+            $stmt = $this->conn->prepare($query);
+
+            if ($startDate && $endDate) {
+                $stmt->bindParam(':start_date', $startDate);
+                $stmt->bindParam(':end_date', $endDate);
+            } elseif ($startDate) {
+                $stmt->bindParam(':start_date', $startDate);
+            } elseif ($endDate) {
+                $stmt->bindParam(':end_date', $endDate);
+            }
+
+            $stmt->execute();
+            $allHistory = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return array_slice($allHistory, $offset, $limit);
+        } catch (PDOException $e) {
+            error_log("Error en getHistoryWithFilters: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Contar total con filtros
+     */
+    public function getTotalCountWithFilters($startDate = null, $endDate = null)
+    {
+        try {
+            $query = "SELECT COUNT(*) as total FROM " . $this->table . " WHERE 1=1";
+
+            if ($startDate && $endDate) {
+                $query .= " AND CAST(opening_date AS DATE) BETWEEN :start_date AND :end_date";
+            } elseif ($startDate) {
+                $query .= " AND CAST(opening_date AS DATE) >= :start_date";
+            } elseif ($endDate) {
+                $query .= " AND CAST(opening_date AS DATE) <= :end_date";
+            }
+
+            $stmt = $this->conn->prepare($query);
+
+            if ($startDate && $endDate) {
+                $stmt->bindParam(':start_date', $startDate);
+                $stmt->bindParam(':end_date', $endDate);
+            } elseif ($startDate) {
+                $stmt->bindParam(':start_date', $startDate);
+            } elseif ($endDate) {
+                $stmt->bindParam(':end_date', $endDate);
+            }
+
+            $stmt->execute();
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return $row['total'];
+        } catch (PDOException $e) {
+            error_log("Error en getTotalCountWithFilters: " . $e->getMessage());
+            return 0;
+        }
     }
 }

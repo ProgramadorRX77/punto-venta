@@ -1,7 +1,9 @@
 <?php
 require_once __DIR__ . '/../../../controllers/AuthController.php';
+require_once __DIR__ . '/../../../controllers/CashController.php';
 require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../../config/session.php';
+require_once __DIR__ . '/../../../config/constants.php';
 
 // Verificar sesión
 SessionManager::init();
@@ -11,19 +13,31 @@ if (!SessionManager::isAuthenticated()) {
 }
 
 $page_title = 'Punto de Venta';
+$isAdmin = SessionManager::isAdmin();
 
-// Cargar productos directamente con PHP
+// Verificar si hay caja abierta
+$cashController = new CashController();
+$cashStatus = $cashController->getCashierStatus();
+
+// Si es vendedor y no hay caja abierta
+$noCashOpen = (!$isAdmin && !$cashStatus['is_open']);
+
+// Cargar productos
 $db = new Database();
 $conn = $db->getConnection();
+$products = [];
 
-$query = "SELECT id, code, name, price, stock, image_url 
-          FROM products 
-          WHERE is_active = 1 AND stock > 0 
-          ORDER BY name ASC";
-
-$stmt = $conn->prepare($query);
-$stmt->execute();
-$products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+try {
+    $query = "SELECT id, code, name, price, stock, image_url 
+              FROM products 
+              WHERE is_active = 1 AND stock > 0 
+              ORDER BY name ASC";
+    $stmt = $conn->prepare($query);
+    $stmt->execute();
+    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) {
+    error_log("Error cargando productos: " . $e->getMessage());
+}
 
 include_once __DIR__ . '/../../../includes/header.php';
 ?>
@@ -34,12 +48,13 @@ include_once __DIR__ . '/../../../includes/header.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Punto de Venta - Ferretería Pro</title>
+    <title>Punto de Venta - <?php echo APP_NAME; ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
+        /* ========== RESET Y BASE ========== */
         * {
             margin: 0;
             padding: 0;
@@ -51,6 +66,99 @@ include_once __DIR__ . '/../../../includes/header.php';
             background: #f1f5f9;
         }
 
+        /* ========== MODAL APERTURA DE CAJA ========== */
+        .cash-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .cash-modal {
+            background: white;
+            border-radius: 24px;
+            width: 450px;
+            max-width: 90%;
+            overflow: hidden;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .cash-modal-header {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .cash-modal-header i {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+
+        .cash-modal-header h2 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .cash-modal-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .cash-modal-body {
+            padding: 30px;
+        }
+
+        .cash-modal-footer {
+            padding: 20px 30px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            background: #ef4444;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-open-cash {
+            flex: 2;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* ========== HEADER ========== */
         .pos-header {
             background: white;
             padding: 15px 30px;
@@ -60,6 +168,19 @@ include_once __DIR__ . '/../../../includes/header.php';
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
         }
 
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .logout-btn:hover {
+            background: #dc2626;
+        }
+
+        /* ========== MAIN LAYOUT ========== */
         .pos-main {
             display: grid;
             grid-template-columns: 1fr 400px;
@@ -75,6 +196,7 @@ include_once __DIR__ . '/../../../includes/header.php';
             overflow-y: auto;
         }
 
+        /* Contenedor principal del carrito */
         .pos-cart {
             background: white;
             border-radius: 16px;
@@ -82,8 +204,10 @@ include_once __DIR__ . '/../../../includes/header.php';
             flex-direction: column;
             height: 100%;
             overflow: hidden;
+            position: relative;
         }
 
+        /* ========== BÚSQUEDA ========== */
         .search-section {
             margin-bottom: 20px;
         }
@@ -114,6 +238,7 @@ include_once __DIR__ . '/../../../includes/header.php';
             cursor: pointer;
         }
 
+        /* ========== GRID DE PRODUCTOS ========== */
         .products-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -177,18 +302,32 @@ include_once __DIR__ . '/../../../includes/header.php';
             margin-top: 5px;
         }
 
+        /* ========== CARRITO ========== */
         .cart-header {
             padding: 15px 20px;
             border-bottom: 1px solid #e2e8f0;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-shrink: 0;
         }
 
+        .btn-clear {
+            background: #64748b;
+            color: white;
+            padding: 5px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* ========== SECCIÓN CLIENTE ========== */
         .client-section {
             padding: 15px 20px;
             border-bottom: 1px solid #e2e8f0;
             background: #f8fafc;
+            flex-shrink: 0;
         }
 
         .client-info {
@@ -213,16 +352,18 @@ include_once __DIR__ . '/../../../includes/header.php';
             cursor: pointer;
             background: #3b82f6;
             color: white;
+            font-size: 12px;
         }
 
-        .btn-primary {
-            background: #10b981;
-        }
-
+        /* ========== TABLA DEL CARRITO ========== */
+        /* Área de items del carrito - limitar altura y hacer scroll */
         .cart-items {
             flex: 1;
             overflow-y: auto;
             padding: 15px;
+            max-height: 280px;
+            /* Altura fija para que los items hagan scroll */
+            min-height: 150px;
         }
 
         #cartTable {
@@ -237,10 +378,28 @@ include_once __DIR__ . '/../../../includes/header.php';
             border-bottom: 1px solid #e2e8f0;
         }
 
+        .remove-item {
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 8px;
+            cursor: pointer;
+        }
+
+        .quantity-input {
+            width: 60px;
+            padding: 5px;
+        }
+
+        /* ========== TOTALES ========== */
+        /* Totales - siempre visibles */
         .cart-totals {
             padding: 15px 20px;
-            border-top: 2px solid #e2e8f0;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
             background: #f8fafc;
+            flex-shrink: 0;
         }
 
         .total-row {
@@ -258,10 +417,14 @@ include_once __DIR__ . '/../../../includes/header.php';
             padding-top: 10px;
         }
 
+        /* ========== BOTONES DE ACCIÓN (SIEMPRE VISIBLES) ========== */
         .cart-actions {
             padding: 15px 20px;
             display: flex;
             gap: 10px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            flex-shrink: 0;
         }
 
         .btn-process {
@@ -273,6 +436,13 @@ include_once __DIR__ . '/../../../includes/header.php';
             border-radius: 10px;
             cursor: pointer;
             font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .btn-process:hover {
+            background: #059669;
+            transform: translateY(-2px);
         }
 
         .btn-void-item {
@@ -283,44 +453,17 @@ include_once __DIR__ . '/../../../includes/header.php';
             border: none;
             border-radius: 10px;
             cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
         }
 
-        .btn-clear {
-            background: #64748b;
-            color: white;
-            padding: 5px 10px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        .remove-item {
-            background: #ef4444;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            padding: 5px 8px;
-            cursor: pointer;
-        }
-
-        .quantity-input {
-            width: 60px;
-            padding: 5px;
-        }
-
-        .logout-btn {
-            background: #ef4444;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 8px;
-            text-decoration: none;
-        }
-
-        .logout-btn:hover {
+        .btn-void-item:hover {
             background: #dc2626;
+            transform: translateY(-2px);
         }
 
-        /* Modal */
+        /* ========== MODALES GENERALES ========== */
         .modal {
             display: none;
             position: fixed;
@@ -328,83 +471,142 @@ include_once __DIR__ . '/../../../includes/header.php';
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 1000;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 9999;
             align-items: center;
             justify-content: center;
+            backdrop-filter: blur(3px);
         }
 
         .modal-content {
             background: white;
-            border-radius: 16px;
+            border-radius: 20px;
             width: 500px;
             max-width: 90%;
-            max-height: 90vh;
+            max-height: 85vh;
             overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            animation: modalFadeIn 0.2s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
         }
 
         .modal-header {
-            padding: 20px;
+            padding: 20px 25px;
             border-bottom: 1px solid #e2e8f0;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            background: #f8fafc;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .modal-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .modal-header .close {
+            font-size: 28px;
+            cursor: pointer;
+            color: #94a3b8;
+            transition: color 0.2s;
+            line-height: 1;
+        }
+
+        .modal-header .close:hover {
+            color: #ef4444;
         }
 
         .modal-body {
-            padding: 20px;
+            padding: 25px;
         }
 
         .modal-footer {
-            padding: 20px;
+            padding: 15px 25px;
             border-top: 1px solid #e2e8f0;
             display: flex;
             justify-content: flex-end;
-            gap: 10px;
+            gap: 12px;
+            background: #f8fafc;
+            border-radius: 0 0 20px 20px;
+        }
+
+        .modal-footer button {
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .modal-footer .btn-cancel {
+            background: #f1f5f9;
+            color: #1e293b;
+            border: none;
+        }
+
+        .modal-footer .btn-cancel:hover {
+            background: #e2e8f0;
+        }
+
+        .modal-footer .btn-save {
+            background: #10b981;
+            color: white;
+            border: none;
+        }
+
+        .modal-footer .btn-save:hover {
+            background: #059669;
+            transform: translateY(-2px);
         }
 
         .form-group {
-            margin-bottom: 15px;
+            margin-bottom: 20px;
         }
 
         .form-group label {
             display: block;
-            margin-bottom: 5px;
-            font-weight: 500;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1e293b;
         }
 
         .form-group input,
         .form-group textarea {
             width: 100%;
-            padding: 8px;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
         }
 
-        .close {
-            font-size: 24px;
-            cursor: pointer;
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #f59e0b;
         }
 
-        .btn-cancel {
-            background: #64748b;
-            color: white;
-            padding: 8px 16px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
+        .form-group small {
+            display: block;
+            margin-top: 5px;
+            font-size: 11px;
+            color: #64748b;
         }
 
-        .btn-save {
-            background: #10b981;
-            color: white;
-            padding: 8px 16px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-
-        /* Ticket */
+        /* ========== TICKET ========== */
         .ticket {
             font-family: monospace;
             font-size: 12px;
@@ -441,17 +643,72 @@ include_once __DIR__ . '/../../../includes/header.php';
             border-top: 1px dashed #ddd;
         }
 
+        /* ========== RESPONSIVE ========== */
         @media (max-width: 768px) {
             .pos-main {
                 grid-template-columns: 1fr;
                 height: auto;
             }
         }
+
+        /* Altura dinámica usando viewport */
+        .cart-items {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            max-height: calc(100vh - 420px);
+            /* Ajusta según los elementos superiores */
+            min-height: 120px;
+        }
+
+        /* Para pantallas pequeñas */
+        @media (max-width: 768px) {
+            .cart-items {
+                max-height: calc(100vh - 480px);
+            }
+        }
+
+        /* Para pantallas grandes */
+        @media (min-width: 1200px) {
+            .cart-items {
+                max-height: calc(100vh - 400px);
+            }
+        }
     </style>
 </head>
 
 <body>
-    <div class="pos-container">
+
+    <!-- Modal de apertura de caja (solo para vendedores sin caja abierta) -->
+    <?php if ($noCashOpen): ?>
+        <div class="cash-overlay" id="cashOverlay">
+            <div class="cash-modal">
+                <div class="cash-modal-header">
+                    <i class="fas fa-cash-register"></i>
+                    <h2>Abrir Caja</h2>
+                    <p>Debe abrir la caja antes de comenzar a vender</p>
+                </div>
+                <div class="cash-modal-body">
+                    <div class="form-group">
+                        <label><i class="fas fa-money-bill-wave"></i> Monto Inicial (RD$)</label>
+                        <input type="number" id="openingAmount" step="0.01" placeholder="0.00" autofocus>
+                        <small>Dinero en efectivo con el que inicia la caja</small>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-sticky-note"></i> Notas (opcional)</label>
+                        <textarea id="openingNotes" rows="2" placeholder="Observaciones al abrir la caja"></textarea>
+                    </div>
+                </div>
+                <div class="cash-modal-footer">
+                    <button class="btn-cancel" onclick="logout()">Cerrar Sesión</button>
+                    <button class="btn-open-cash" onclick="openCashier()">Abrir Caja</button>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <div class="pos-container" <?php echo $noCashOpen ? 'style="opacity:0.5; pointer-events:none;"' : ''; ?>>
+        <!-- HEADER -->
         <div class="pos-header">
             <div class="user-info">
                 <i class="fas fa-user-circle"></i>
@@ -463,11 +720,20 @@ include_once __DIR__ . '/../../../includes/header.php';
                 <i class="fas fa-clock"></i>
                 <span id="currentTime"></span>
             </div>
-            <a href="/practicas/ferreteria/logout.php" class="logout-btn">
-                <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
-            </a>
+            <div>
+                <?php if (!$isAdmin && $cashStatus['is_open']): ?>
+                    <button onclick="showCloseCashModal()" class="logout-btn"
+                        style="background: #f59e0b; margin-right: 10px;">
+                        <i class="fas fa-cash-register"></i> Cerrar Caja
+                    </button>
+                <?php endif; ?>
+                <a href="/practicas/punto-venta/logout.php" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                </a>
+            </div>
         </div>
 
+        <!-- MAIN CONTENT -->
         <div class="pos-main">
             <!-- Panel izquierdo: Productos -->
             <div class="pos-products">
@@ -481,24 +747,19 @@ include_once __DIR__ . '/../../../includes/header.php';
                         <button id="addByBarcode"><i class="fas fa-plus"></i> Agregar</button>
                     </div>
                 </div>
-
                 <div class="products-grid" id="productsGrid">
                     <?php foreach ($products as $product): ?>
                         <?php
-                        $imageUrl = '/practicas/ferreteria/assets/img/no-image.png';
+                        $imageUrl = '/practicas/punto-venta/assets/img/no-image.png';
                         if (!empty($product['image_url'])) {
-                            if (strpos($product['image_url'], '/') === 0) {
-                                $imageUrl = $product['image_url'];
-                            } else {
-                                $imageUrl = '/practicas/ferreteria/uploads/products/' . $product['image_url'];
-                            }
+                            $imageUrl = (strpos($product['image_url'], '/') === 0) ? $product['image_url'] : '/practicas/punto-venta/uploads/products/' . $product['image_url'];
                         }
                         ?>
                         <div class="product-card"
                             onclick="addToCart(<?php echo $product['id']; ?>, '<?php echo addslashes($product['name']); ?>', <?php echo $product['price']; ?>)">
                             <div class="product-image">
                                 <img src="<?php echo $imageUrl; ?>" alt="<?php echo htmlspecialchars($product['name']); ?>"
-                                    onerror="this.src='/practicas/ferreteria/assets/img/no-image.png'">
+                                    onerror="this.src='/practicas/punto-venta/assets/img/no-image.png'">
                             </div>
                             <div class="product-code"><?php echo $product['code']; ?></div>
                             <div class="product-name"><?php echo htmlspecialchars($product['name']); ?></div>
@@ -522,16 +783,13 @@ include_once __DIR__ . '/../../../includes/header.php';
                         <span>Cliente:</span>
                         <input type="text" id="clientSearch" placeholder="Buscar por RNC o nombre">
                         <button id="searchClientBtn" class="btn-small"><i class="fas fa-search"></i></button>
-                        <button id="newClientBtn" class="btn-small btn-primary"><i class="fas fa-plus"></i>
-                            Nuevo</button>
+                        <button id="newClientBtn" class="btn-small" style="background:#10b981;"><i
+                                class="fas fa-plus"></i> Nuevo</button>
                     </div>
                     <div id="clientDetails" style="display: none; margin-top: 10px;">
                         <div
                             style="background:#e8f5e9; padding:10px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
-                            <div>
-                                <strong id="clientName"></strong><br>
-                                <small id="clientRnc"></small>
-                            </div>
+                            <div><strong id="clientName"></strong><br><small id="clientRnc"></small></div>
                             <button id="removeClientBtn"
                                 style="background:#ef4444; color:white; border:none; border-radius:5px; padding:5px 10px; cursor:pointer;">✕</button>
                         </div>
@@ -564,6 +822,7 @@ include_once __DIR__ . '/../../../includes/header.php';
                     <div class="total-row grand-total"><span>Total:</span><span id="total">RD$ 0.00</span></div>
                 </div>
 
+                <!-- Botones siempre visibles -->
                 <div class="cart-actions">
                     <button id="processSale" class="btn-process"><i class="fas fa-check-circle"></i> Procesar
                         Venta</button>
@@ -574,12 +833,11 @@ include_once __DIR__ . '/../../../includes/header.php';
         </div>
     </div>
 
-    <!-- Modal Cliente -->
+    <!-- Modal: Nuevo Cliente -->
     <div id="clientModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>Nuevo Cliente</h3>
-                <span class="close">&times;</span>
+                <h3>Nuevo Cliente</h3><span class="close">&times;</span>
             </div>
             <div class="modal-body">
                 <div class="form-group"><label>RNC:</label><input type="text" id="modalRnc" maxlength="11"></div>
@@ -588,57 +846,245 @@ include_once __DIR__ . '/../../../includes/header.php';
                 <div class="form-group"><label>Teléfono:</label><input type="text" id="modalPhone"></div>
                 <div class="form-group"><label>Dirección:</label><textarea id="modalAddress" rows="2"></textarea></div>
             </div>
-            <div class="modal-footer">
-                <button class="btn-cancel">Cancelar</button>
-                <button class="btn-save" onclick="saveClient()">Guardar</button>
-            </div>
+            <div class="modal-footer"><button class="btn-cancel">Cancelar</button><button class="btn-save"
+                    onclick="saveClient()">Guardar</button></div>
         </div>
     </div>
 
-    <!-- Modal Confirmación Venta -->
+    <!-- Modal: Confirmar Venta -->
     <div id="confirmModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>Confirmar Venta</h3>
-                <span class="close">&times;</span>
+                <h3>Confirmar Venta</h3><span class="close">&times;</span>
             </div>
             <div class="modal-body">
                 <p>¿Está seguro de procesar esta venta?</p>
                 <p><strong>Total:</strong> <span id="confirmTotal"></span></p>
                 <p><strong>Productos:</strong> <span id="confirmItems"></span></p>
             </div>
-            <div class="modal-footer">
-                <button class="btn-cancel">Cancelar</button>
-                <button class="btn-save" onclick="processSale()">Confirmar</button>
-            </div>
+            <div class="modal-footer"><button class="btn-cancel">Cancelar</button><button class="btn-save"
+                    id="confirmSaleBtn">Confirmar</button></div>
         </div>
     </div>
 
-    <!-- Modal Ticket/Factura -->
+    <!-- Modal: Factura / Ticket -->
     <div id="ticketModal" class="modal">
         <div class="modal-content" style="width: 400px;">
             <div class="modal-header">
-                <h3>Factura de Venta</h3>
-                <span class="close">&times;</span>
+                <h3>Factura de Venta</h3><span class="close">&times;</span>
             </div>
             <div class="modal-body" id="ticketBody"></div>
-            <div class="modal-footer">
-                <button class="btn-save" onclick="printTicket()"><i class="fas fa-print"></i> Imprimir</button>
-                <button class="btn-cancel" onclick="closeTicket()">Cerrar</button>
+            <div class="modal-footer"><button class="btn-save" onclick="printTicket()">Imprimir</button><button
+                    class="btn-cancel" onclick="closeTicket()">Cerrar</button></div>
+        </div>
+    </div>
+
+    <!-- Modal: Cerrar Caja -->
+    <div id="closeCashModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Cerrar Caja</h3><span class="close">&times;</span>
             </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Monto en Efectivo (RD$):</label>
+                    <input type="number" id="closingAmount" step="0.01" required>
+                    <small>Dinero real que hay en la caja</small>
+                </div>
+                <div class="form-group">
+                    <label>Notas (opcional):</label>
+                    <textarea id="closingNotes" rows="2" placeholder="Observaciones al cerrar la caja"></textarea>
+                </div>
+                <div id="differenceMessage" class="info-box"></div>
+            </div>
+            <div class="modal-footer"><button class="btn-cancel">Cancelar</button><button class="btn-save"
+                    onclick="confirmCloseCash()">Cerrar Caja</button></div>
         </div>
     </div>
 
     <script>
+        // ========== VARIABLES GLOBALES ==========
         let cart = [];
         let currentClient = null;
-        let lastSale = null;
+        let cashierId = <?php echo $cashStatus['is_open'] ? $cashStatus['cashier']['id'] : 0; ?>;
+        let expectedAmount = <?php echo $cashStatus['is_open'] ? $cashStatus['expected'] : 0; ?>;
 
-        // ========== CARRITO ==========
+        // ========== CAJA ==========
+        function openCashier() {
+            const amount = document.getElementById('openingAmount').value;
+            const notes = document.getElementById('openingNotes').value;
+            if (!amount || amount <= 0) {
+                alert('Ingrese un monto inicial válido');
+                return;
+            }
+
+            fetch('/practicas/punto-venta/api/cash_api.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        action: 'open',
+                        amount: amount,
+                        notes: notes
+                    })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Caja abierta');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                });
+        }
+
+        function showCloseCashModal() {
+            document.getElementById('closeCashModal').style.display = 'flex';
+            document.getElementById('closingAmount').value = '';
+            document.getElementById('differenceMessage').innerHTML = '';
+        }
+
+        function confirmCloseCash() {
+            const amount = document.getElementById('closingAmount').value;
+            const notes = document.getElementById('closingNotes').value;
+
+            console.log('Cerrando caja - Monto:', amount);
+
+            if (!amount || amount < 0) {
+                alert('Por favor ingrese el monto en efectivo');
+                return;
+            }
+
+            if (!confirm('¿Está seguro de cerrar la caja? Esta acción no se puede deshacer.')) {
+                return;
+            }
+
+            // Cambiar texto del botón
+            const closeBtn = document.querySelector('#closeCashModal .btn-save');
+            const originalText = closeBtn.innerHTML;
+            closeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cerrando...';
+            closeBtn.disabled = true;
+
+            fetch('/practicas/punto-venta/api/cash_api.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        action: 'close',
+                        amount: parseFloat(amount),
+                        notes: notes
+                    })
+                })
+                .then(response => {
+                    console.log('Respuesta HTTP:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Respuesta del servidor:', data);
+
+                    if (data.success) {
+                        alert(`Caja cerrada exitosamente\nDiferencia: RD$ ${parseFloat(data.difference).toFixed(2)}`);
+                        // Cerrar el modal
+                        document.getElementById('closeCashModal').style.display = 'none';
+                        // Recargar la página para actualizar el estado
+                        location.reload();
+                    } else {
+                        alert('Error: ' + (data.message || 'Error desconocido'));
+                        // Restaurar botón
+                        closeBtn.innerHTML = originalText;
+                        closeBtn.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error detallado:', error);
+                    alert('Error al cerrar la caja: ' + error.message);
+                    // Restaurar botón
+                    closeBtn.innerHTML = originalText;
+                    closeBtn.disabled = false;
+                });
+        }
+
+        document.getElementById('closingAmount')?.addEventListener('input', function() {
+            const actual = parseFloat(this.value);
+            if (!isNaN(actual)) {
+                const diff = actual - expectedAmount;
+                const msg = diff >= 0 ? `Sobrante: RD$ ${diff.toFixed(2)}` :
+                    `Faltante: RD$ ${Math.abs(diff).toFixed(2)}`;
+                document.getElementById('differenceMessage').innerHTML = `<strong>Diferencia:</strong> ${msg}`;
+                document.getElementById('differenceMessage').style.color = diff >= 0 ? '#27ae60' : '#e74c3c';
+            }
+        });
+
+        function logout() {
+            window.location.href = '/practicas/punto-venta/logout.php';
+        }
+
+        // ========== PRODUCTOS ==========
+        function loadProducts() {
+            const grid = document.getElementById('productsGrid');
+            grid.innerHTML = '<div class="loading">Cargando productos...</div>';
+            fetch('/practicas/punto-venta/api/pos_api.php?action=get_products')
+                .then(r => r.json()).then(data => displayProducts(data))
+                .catch(() => grid.innerHTML = '<div class="loading" style="color:red;">Error al cargar productos</div>');
+        }
+
+        function searchProducts() {
+            const search = document.getElementById('productSearch').value.trim();
+            if (!search) {
+                loadProducts();
+                return;
+            }
+            const grid = document.getElementById('productsGrid');
+            grid.innerHTML = '<div class="loading">Buscando...</div>';
+            fetch(`/practicas/punto-venta/api/pos_api.php?action=search_products&term=${encodeURIComponent(search)}`)
+                .then(r => r.json()).then(data => displayProducts(data))
+                .catch(() => grid.innerHTML = '<div class="loading" style="color:red;">Error en la búsqueda</div>');
+        }
+
+        function displayProducts(products) {
+            const grid = document.getElementById('productsGrid');
+            grid.innerHTML = '';
+            if (!products || products.length === 0) {
+                grid.innerHTML = '<div class="loading">No hay productos disponibles</div>';
+                return;
+            }
+            products.forEach(p => {
+                const price = parseFloat(p.price) || 0,
+                    stock = parseInt(p.stock) || 0;
+                let imgUrl = p.image_url || '/practicas/punto-venta/assets/img/no-image.png';
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.onclick = () => addToCart(p.id, p.name, price);
+                card.innerHTML = `<div class="product-image"><img src="${imgUrl}" onerror="this.src='/practicas/punto-venta/assets/img/no-image.png'"></div>
+                          <div class="product-code">${p.code}</div>
+                          <div class="product-name">${p.name}</div>
+                          <div class="product-price">RD$ ${price.toFixed(2)}</div>
+                          <div class="product-stock">Stock: ${stock}</div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        function addByBarcode() {
+            const barcode = document.getElementById('barcode').value.trim();
+            if (!barcode) return;
+            fetch(`/practicas/punto-venta/api/pos_api.php?action=get_product_by_code&code=${encodeURIComponent(barcode)}`)
+                .then(r => r.json()).then(p => {
+                    if (p) {
+                        addToCart(p.id, p.name, p.price);
+                        document.getElementById('barcode').value = '';
+                    } else alert('Producto no encontrado');
+                });
+        }
+
         function addToCart(id, name, price) {
-            const existing = cart.find(item => item.id === id);
-            if (existing) existing.quantity++;
-            else cart.push({
+            const existing = cart.find(i => i.id === id);
+            existing ? existing.quantity++ : cart.push({
                 id,
                 name,
                 price: parseFloat(price),
@@ -656,41 +1102,36 @@ include_once __DIR__ . '/../../../includes/header.php';
                 return;
             }
             let subtotal = 0;
-            cart.forEach((item, index) => {
-                const itemSubtotal = item.price * item.quantity;
-                subtotal += itemSubtotal;
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${item.name}</td>
-                        <td><input type="number" class="quantity-input" value="${item.quantity}" onchange="updateQuantity(${index}, this.value)"></td>
-                        <td>RD$ ${item.price.toFixed(2)}</td>
-                        <td>RD$ ${itemSubtotal.toFixed(2)}</td>
-                        <td><button class="remove-item" onclick="removeFromCart(${index})"><i class="fas fa-trash"></i></button></td>
-                    </tr>
-                `;
+            cart.forEach((item, idx) => {
+                const sub = item.price * item.quantity;
+                subtotal += sub;
+                tbody.innerHTML +=
+                    `<tr><td>${item.name}</td><td><input type="number" class="quantity-input" value="${item.quantity}" onchange="updateQuantity(${idx}, this.value)"></td>
+                            <td>RD$ ${item.price.toFixed(2)}</td><td>RD$ ${sub.toFixed(2)}</td>
+                            <td><button class="remove-item" onclick="removeFromCart(${idx})"><i class="fas fa-trash"></i></button></td></tr>`;
             });
             updateTotals(subtotal);
         }
 
         function updateTotals(subtotal) {
-            const tax = subtotal * 0.18;
-            const total = subtotal + tax;
+            const tax = subtotal * 0.18,
+                total = subtotal + tax;
             document.getElementById('subtotal').innerText = `RD$ ${subtotal.toFixed(2)}`;
             document.getElementById('tax').innerText = `RD$ ${tax.toFixed(2)}`;
             document.getElementById('total').innerText = `RD$ ${total.toFixed(2)}`;
         }
 
-        function updateQuantity(index, quantity) {
-            quantity = parseInt(quantity);
-            if (quantity <= 0) removeFromCart(index);
+        function updateQuantity(idx, qty) {
+            qty = parseInt(qty);
+            if (qty <= 0) removeFromCart(idx);
             else {
-                cart[index].quantity = quantity;
+                cart[idx].quantity = qty;
                 updateCart();
             }
         }
 
-        function removeFromCart(index) {
-            cart.splice(index, 1);
+        function removeFromCart(idx) {
+            cart.splice(idx, 1);
             updateCart();
         }
 
@@ -711,16 +1152,18 @@ include_once __DIR__ . '/../../../includes/header.php';
         // ========== CLIENTES ==========
         function searchClient() {
             const search = document.getElementById('clientSearch').value.trim();
-            if (!search) return;
-            fetch(`/practicas/ferreteria/api/pos_api.php?action=search_clients&term=${encodeURIComponent(search)}`)
-                .then(res => res.json())
-                .then(clients => {
-                    if (clients.length === 1) selectClient(clients[0]);
-                    else if (clients.length > 1) {
+            if (!search) {
+                alert('Ingrese un nombre o RNC');
+                return;
+            }
+            fetch(`/practicas/punto-venta/api/pos_api.php?action=search_clients&term=${encodeURIComponent(search)}`)
+                .then(r => r.json()).then(data => {
+                    if (data && data.length === 1) selectClient(data[0]);
+                    else if (data && data.length > 1) {
                         let msg = 'Seleccione:\n';
-                        clients.forEach((c, i) => msg += `${i+1}. ${c.name} - ${c.rnc || 'Sin RNC'}\n`);
+                        data.forEach((c, i) => msg += `${i+1}. ${c.name} - ${c.rnc || 'Sin RNC'}\n`);
                         const sel = prompt(msg);
-                        if (sel && clients[sel - 1]) selectClient(clients[sel - 1]);
+                        if (sel && data[sel - 1]) selectClient(data[sel - 1]);
                     } else alert('Cliente no encontrado');
                 });
         }
@@ -744,10 +1187,6 @@ include_once __DIR__ . '/../../../includes/header.php';
             document.getElementById('clientModal').style.display = 'flex';
         }
 
-        function closeModal() {
-            document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
-        }
-
         function saveClient() {
             const data = {
                 name: document.getElementById('modalName').value,
@@ -756,57 +1195,56 @@ include_once __DIR__ . '/../../../includes/header.php';
                 phone: document.getElementById('modalPhone').value || null,
                 address: document.getElementById('modalAddress').value || null
             };
-
             if (!data.name) {
                 alert('El nombre es requerido');
                 return;
             }
-
-            console.log('Enviando cliente:', data);
-
-            fetch('/practicas/ferreteria/api/clients_api.php', {
+            fetch('/practicas/punto-venta/api/clients_api.php', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(data)
                 })
-                .then(response => response.json())
-                .then(res => {
-                    console.log('Respuesta:', res);
+                .then(r => r.json()).then(res => {
                     if (res.success) {
-                        alert('Cliente guardado exitosamente');
+                        alert('Cliente guardado');
                         selectClient(res.client);
-                        closeModal();
-                        // Limpiar formulario
+                        document.getElementById('clientModal').style.display = 'none';
                         document.getElementById('modalRnc').value = '';
                         document.getElementById('modalName').value = '';
                         document.getElementById('modalEmail').value = '';
                         document.getElementById('modalPhone').value = '';
                         document.getElementById('modalAddress').value = '';
-                    } else {
-                        alert('Error: ' + res.message);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Error al guardar el cliente');
+                    } else alert('Error: ' + res.message);
                 });
         }
 
-
         // ========== VENTA ==========
         function showConfirmModal() {
-            if (cart.length === 0) return alert('No hay productos');
+            if (cart.length === 0) {
+                alert('No hay productos');
+                return;
+            }
             document.getElementById('confirmTotal').innerText = document.getElementById('total').innerText;
             document.getElementById('confirmItems').innerText = cart.length;
             document.getElementById('confirmModal').style.display = 'flex';
         }
 
-        function processSale() {
-            const clientId = document.getElementById('clientId').value;
+        function confirmSale() {
+            console.log('=== INICIANDO CONFIRMACIÓN DE VENTA ===');
+            console.log('Carrito actual:', cart);
+
+            if (cart.length === 0) {
+                alert('No hay productos en el carrito');
+                return;
+            }
+
+            const clientId = document.getElementById('clientId').value || null;
+            console.log('Cliente ID:', clientId);
+
             const data = {
-                client_id: clientId && clientId !== '' ? parseInt(clientId) : null,
+                client_id: clientId,
                 payment_method: 'cash',
                 items: cart.map(item => ({
                     product_id: item.id,
@@ -816,9 +1254,14 @@ include_once __DIR__ . '/../../../includes/header.php';
                 }))
             };
 
-            console.log('Enviando venta:', data);
+            console.log('Datos a enviar:', JSON.stringify(data, null, 2));
 
-            fetch('/practicas/ferreteria/api/pos_api.php', {
+            const btn = document.querySelector('#confirmModal .btn-save');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+            btn.disabled = true;
+
+            fetch('/practicas/punto-venta/api/pos_api.php', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -828,66 +1271,54 @@ include_once __DIR__ . '/../../../includes/header.php';
                         data: data
                     })
                 })
-                .then(response => response.json())
+                .then(response => {
+                    console.log('Respuesta HTTP status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
                 .then(res => {
-                    console.log('Respuesta venta:', res);
+                    console.log('Respuesta del servidor:', res);
                     if (res.success) {
-                        lastSale = res;
+                        alert('Venta procesada exitosamente');
                         showTicket(res);
                         cart = [];
                         updateCart();
                         document.getElementById('confirmModal').style.display = 'none';
+                        loadProducts();
                     } else {
-                        alert('Error: ' + res.message);
+                        alert('Error: ' + (res.message || 'Error desconocido'));
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
                     }
                 })
                 .catch(error => {
-                    console.error('Error:', error);
-                    alert('Error al procesar la venta');
+                    console.error('Error detallado:', error);
+                    alert('Error al procesar la venta: ' + error.message);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
                 });
         }
 
         function showTicket(sale) {
             const now = new Date();
             const clienteNombre = currentClient ? currentClient.name : 'Consumidor Final';
-            const clienteRnc = currentClient && currentClient.rnc ? currentClient.rnc : 'N/A';
-
-            let itemsHtml = '';
-            if (sale.items && sale.items.length > 0) {
-                itemsHtml = sale.items.map(item => `
-            <div class="ticket-item">
-                <span>${item.quantity}x ${item.name || item.product_name}</span>
-                <span>RD$ ${(parseFloat(item.price) * parseInt(item.quantity)).toFixed(2)}</span>
-            </div>
-        `).join('');
-            } else {
-                itemsHtml = '<div class="ticket-item">No hay detalles disponibles</div>';
-            }
-
+            const itemsHtml = sale.items.map(i =>
+                `<div class="ticket-item"><span>${i.quantity}x ${i.name}</span><span>RD$ ${(i.price * i.quantity).toFixed(2)}</span></div>`
+            ).join('');
             const ticketHtml = `
         <div class="ticket">
-            <div class="ticket-header">
-                <h3>FERRETERÍA PRO</h3>
-                <p>Factura: ${sale.invoice_number}</p>
-                <p>Fecha: ${now.toLocaleDateString('es-DO')} ${now.toLocaleTimeString('es-DO')}</p>
-                <p>Vendedor: <?php echo $_SESSION['full_name'] ?? 'Administrador'; ?></p>
-                <p>Cliente: ${clienteNombre}</p>
-                <p>RNC: ${clienteRnc}</p>
-            </div>
-            <div class="ticket-items">
-                ${itemsHtml}
-            </div>
+            <div class="ticket-header"><h3>PUNTO DE VENTA</h3><p>Factura: ${sale.invoice_number}</p><p>Fecha: ${now.toLocaleDateString('es-DO')} ${now.toLocaleTimeString('es-DO')}</p>
+            <p>Vendedor: <?php echo $_SESSION['full_name'] ?? 'Administrador'; ?></p><p>Cliente: ${clienteNombre}</p></div>
+            <div class="ticket-items">${itemsHtml}</div>
             <div class="ticket-total">
-                <div class="ticket-item"><span>Subtotal:</span><span>RD$ ${parseFloat(sale.subtotal).toFixed(2)}</span></div>
-                <div class="ticket-item"><span>ITBIS (18%):</span><span>RD$ ${parseFloat(sale.tax).toFixed(2)}</span></div>
-                <div class="ticket-item"><strong>TOTAL:</strong><strong>RD$ ${parseFloat(sale.total).toFixed(2)}</strong></div>
+                <div class="ticket-item"><span>Subtotal:</span><span>RD$ ${sale.subtotal.toFixed(2)}</span></div>
+                <div class="ticket-item"><span>ITBIS (18%):</span><span>RD$ ${sale.tax.toFixed(2)}</span></div>
+                <div class="ticket-item"><strong>TOTAL:</strong><strong>RD$ ${sale.total.toFixed(2)}</strong></div>
             </div>
-            <div class="ticket-footer">
-                <p>¡Gracias por su compra!</p>
-                <p>Este ticket es válido como factura</p>
-            </div>
-        </div>
-    `;
+            <div class="ticket-footer"><p>¡Gracias por su compra!</p></div>
+        </div>`;
             document.getElementById('ticketBody').innerHTML = ticketHtml;
             document.getElementById('ticketModal').style.display = 'flex';
         }
@@ -903,46 +1334,7 @@ include_once __DIR__ . '/../../../includes/header.php';
 
         function closeTicket() {
             document.getElementById('ticketModal').style.display = 'none';
-            location.reload();
-        }
-
-        // ========== BÚSQUEDA ==========
-        function searchProducts() {
-            const search = document.getElementById('productSearch').value.trim();
-            if (!search) return location.reload();
-
-            fetch(`/practicas/ferreteria/api/pos_api.php?action=search_products&term=${encodeURIComponent(search)}`)
-                .then(res => res.json())
-                .then(products => {
-                    const grid = document.getElementById('productsGrid');
-                    grid.innerHTML = '';
-                    products.forEach(p => {
-                        let imgUrl = p.image_url && p.image_url !== '' ? p.image_url :
-                            '/practicas/ferreteria/assets/img/no-image.png';
-                        grid.innerHTML += `
-                            <div class="product-card" onclick="addToCart(${p.id}, '${p.name}', ${p.price})">
-                                <div class="product-image"><img src="${imgUrl}" onerror="this.src='/practicas/ferreteria/assets/img/no-image.png'"></div>
-                                <div class="product-code">${p.code}</div>
-                                <div class="product-name">${p.name}</div>
-                                <div class="product-price">RD$ ${parseFloat(p.price).toFixed(2)}</div>
-                                <div class="product-stock">Stock: ${p.stock}</div>
-                            </div>
-                        `;
-                    });
-                });
-        }
-
-        function addByBarcode() {
-            const barcode = document.getElementById('barcode').value.trim();
-            if (!barcode) return;
-            fetch(`/practicas/ferreteria/api/pos_api.php?action=get_product_by_code&code=${encodeURIComponent(barcode)}`)
-                .then(res => res.json())
-                .then(p => {
-                    if (p) {
-                        addToCart(p.id, p.name, p.price);
-                        document.getElementById('barcode').value = '';
-                    } else alert('Producto no encontrado');
-                });
+            loadProducts();
         }
 
         // ========== EVENTOS ==========
@@ -960,10 +1352,20 @@ include_once __DIR__ . '/../../../includes/header.php';
         document.getElementById('searchClientBtn')?.addEventListener('click', searchClient);
         document.getElementById('newClientBtn')?.addEventListener('click', showClientModal);
         document.getElementById('removeClientBtn')?.addEventListener('click', removeClient);
-        document.querySelectorAll('.close, .btn-cancel').forEach(btn => btn.addEventListener('click', closeModal));
-        window.onclick = e => {
-            if (e.target.classList?.contains('modal')) closeModal();
+        document.getElementById('confirmSaleBtn')?.addEventListener('click', confirmSale);
+
+        // Cerrar modales
+        document.querySelectorAll('.close, .btn-cancel').forEach(btn => {
+            btn.addEventListener('click', function() {
+                this.closest('.modal').style.display = 'none';
+            });
+        });
+        window.onclick = event => {
+            if (event.target.classList?.contains('modal')) event.target.style.display = 'none';
         };
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+        });
 
         // ========== FECHA/HORA ==========
         function updateDateTime() {
@@ -973,7 +1375,11 @@ include_once __DIR__ . '/../../../includes/header.php';
         }
         updateDateTime();
         setInterval(updateDateTime, 1000);
+
+        // Inicializar
+        loadProducts();
     </script>
+
 </body>
 
 </html>

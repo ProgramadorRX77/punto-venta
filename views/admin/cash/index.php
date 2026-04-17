@@ -251,95 +251,15 @@ include_once __DIR__ . '/../../../includes/header.php';
     let cashierId = <?php echo $status['is_open'] ? $status['cashier']['id'] : 0; ?>;
     let expectedAmount = <?php echo $status['is_open'] ? $status['expected'] : 0; ?>;
 
-    function openCashier() {
-        $('#openCashierModal').show();
-    }
-
-    function confirmOpenCashier() {
-        const amount = $('#openingAmount').val();
-        const notes = $('#openingNotes').val();
-
-        if (!amount || amount <= 0) {
-            alert('Por favor ingrese un monto válido');
-            return;
-        }
-
-        $.ajax({
-            url: '../../../api/cash_api.php',
-            method: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({
-                action: 'open',
-                amount: amount,
-                notes: notes
-            }),
-            success: function(response) {
-                if (response.success) {
-                    alert('Caja abierta exitosamente');
-                    location.reload();
-                } else {
-                    alert('Error: ' + response.message);
-                }
-            }
-        });
-    }
-
-    function showExpenseModal() {
-        $('#expenseModal').show();
-    }
-
-    function saveExpense() {
-        const amount = $('#expenseAmount').val();
-        const description = $('#expenseDescription').val();
-
-        if (!amount || amount <= 0) {
-            alert('Por favor ingrese un monto válido');
-            return;
-        }
-
-        if (!description) {
-            alert('Por favor ingrese una descripción');
-            return;
-        }
-
-        $.ajax({
-            url: '../../../api/cash_api.php',
-            method: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({
-                action: 'expense',
-                amount: amount,
-                description: description
-            }),
-            success: function(response) {
-                if (response.success) {
-                    alert('Gasto registrado exitosamente');
-                    location.reload();
-                } else {
-                    alert('Error: ' + response.message);
-                }
-            }
-        });
-    }
-
     function showCloseModal() {
-        $('#closeModal').show();
-
-        // Calcular diferencia
-        $('#closingAmount').on('input', function() {
-            const actual = parseFloat($(this).val());
-            const difference = actual - expectedAmount;
-            const message = difference >= 0 ?
-                `Sobrante: RD$ ${difference.toFixed(2)}` :
-                `Faltante: RD$ ${Math.abs(difference).toFixed(2)}`;
-            $('#differenceMessage').html(`<strong>Diferencia:</strong> ${message}`);
-            $('#differenceMessage').css('color', difference >= 0 ? '#27ae60' : '#e74c3c');
-        });
+        document.getElementById('closeModal').style.display = 'flex';
+        document.getElementById('closingAmount').value = '';
+        document.getElementById('differenceMessage').innerHTML = '';
     }
 
     function confirmClose() {
-        const amount = $('#closingAmount').val();
-        const notes = $('#closingNotes').val();
+        const amount = document.getElementById('closingAmount').value;
+        const notes = document.getElementById('closingNotes').value;
 
         if (!amount || amount < 0) {
             alert('Por favor ingrese el monto en efectivo');
@@ -347,37 +267,46 @@ include_once __DIR__ . '/../../../includes/header.php';
         }
 
         if (confirm('¿Está seguro de cerrar la caja? Esta acción no se puede deshacer.')) {
-            $.ajax({
-                url: '../../../api/cash_api.php',
-                method: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify({
-                    action: 'close',
-                    amount: amount,
-                    notes: notes
-                }),
-                success: function(response) {
-                    if (response.success) {
-                        alert(`Caja cerrada exitosamente\nDiferencia: RD$ ${response.difference.toFixed(2)}`);
+            fetch('/practicas/punto-venta/api/cash_api.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        action: 'close',
+                        amount: amount,
+                        notes: notes
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(`Caja cerrada exitosamente\nDiferencia: RD$ ${data.difference.toFixed(2)}`);
                         location.reload();
                     } else {
-                        alert('Error: ' + response.message);
+                        alert('Error: ' + data.message);
                     }
-                }
-            });
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error al cerrar la caja');
+                });
         }
     }
 
-    // Cerrar modales
-    $('.close, .btn-cancel').click(function() {
-        $('.modal').hide();
+    // Evento para calcular diferencia en tiempo real
+    document.getElementById('closingAmount')?.addEventListener('input', function() {
+        const actual = parseFloat(this.value);
+        const expected = <?php echo $status['expected'] ?? 0; ?>;
+        if (!isNaN(actual)) {
+            const difference = actual - expected;
+            const message = difference >= 0 ?
+                `Sobrante: RD$ ${difference.toFixed(2)}` :
+                `Faltante: RD$ ${Math.abs(difference).toFixed(2)}`;
+            document.getElementById('differenceMessage').innerHTML = `<strong>Diferencia:</strong> ${message}`;
+            document.getElementById('differenceMessage').style.color = difference >= 0 ? '#27ae60' : '#e74c3c';
+        }
     });
-
-    window.onclick = function(event) {
-        if (event.target.classList.contains('modal')) {
-            event.target.style.display = 'none';
-        }
-    }
 </script>
 
 <style>

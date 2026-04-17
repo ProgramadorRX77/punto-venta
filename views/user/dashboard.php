@@ -5,7 +5,7 @@ require_once __DIR__ . '/../../config/session.php';
 
 // Verificar autenticación
 if (!SessionManager::isAuthenticated()) {
-    header('Location: /practicas/ferreteria/views/login/index.php');
+    header('Location: /practicas/punto-venta/views/login/index.php');
     exit();
 }
 
@@ -20,7 +20,7 @@ include_once __DIR__ . '/../../includes/header.php';
         <div class="user-menu">
             <span>Bienvenido, <?php echo htmlspecialchars($_SESSION['full_name']); ?></span>
             <!-- CORREGIDO: Link a logout.php -->
-            <a href="/practicas/ferreteria/logout.php" class="btn-logout">
+            <a href="/practicas/punto-venta/logout.php" class="btn-logout">
                 <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
             </a>
         </div>

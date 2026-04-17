@@ -173,55 +173,47 @@ class Sale
     /**
      * Crear nueva venta - CON VERIFICACIÓN DE USER_ID
      */
+
     public function create($data)
     {
         $this->conn->beginTransaction();
 
         try {
-            // ===== VERIFICAR Y CORREGIR USER_ID =====
-            $user_id = $data['user_id'];
-
-            // Verificar si el user_id existe
+            // Verificar que el user_id existe
+            $userId = $data['user_id'];
             $checkUser = "SELECT id FROM users WHERE id = :id";
             $checkStmt = $this->conn->prepare($checkUser);
-            $checkStmt->bindParam(':id', $user_id);
+            $checkStmt->bindParam(':id', $userId);
             $checkStmt->execute();
 
             if (!$checkStmt->fetch()) {
-                // Obtener el primer usuario administrador
+                // Obtener un usuario administrador
                 $getAdmin = "SELECT TOP 1 id FROM users WHERE role = 'admin'";
                 $adminStmt = $this->conn->prepare($getAdmin);
                 $adminStmt->execute();
                 $admin = $adminStmt->fetch(PDO::FETCH_ASSOC);
-
-                if ($admin) {
-                    $user_id = $admin['id'];
-                    error_log("User_id cambiado a: " . $user_id);
-                } else {
-                    // Crear usuario por defecto si no existe ninguno
-                    $password = password_hash('admin123', PASSWORD_DEFAULT);
-                    $createUser = "INSERT INTO users (username, password, email, full_name, role, is_active) 
-                               VALUES ('admin', :password, 'admin@punto_venta.com', 'Administrador', 'admin', 1)";
-                    $createStmt = $this->conn->prepare($createUser);
-                    $createStmt->bindParam(':password', $password);
-                    $createStmt->execute();
-                    $user_id = $this->conn->lastInsertId();
-                    error_log("Usuario creado automáticamente con ID: " . $user_id);
-                }
+                $userId = $admin['id'];
             }
 
             // Generar número de factura
-            $invoice_number = $this->generateInvoiceNumber();
+            $year = date('Y');
+            $month = date('m');
+            $countQuery = "SELECT COUNT(*) as total FROM " . $this->table;
+            $countStmt = $this->conn->prepare($countQuery);
+            $countStmt->execute();
+            $count = $countStmt->fetch(PDO::FETCH_ASSOC);
+            $number = str_pad($count['total'] + 1, 6, '0', STR_PAD_LEFT);
+            $invoiceNumber = "FAC-{$year}{$month}-{$number}";
 
-            // Insertar venta con el user_id corregido
+            // Insertar venta
             $query = "INSERT INTO " . $this->table . " 
                   (invoice_number, user_id, client_id, total, subtotal, tax, payment_method) 
                   VALUES 
                   (:invoice_number, :user_id, :client_id, :total, :subtotal, :tax, :payment_method)";
 
             $stmt = $this->conn->prepare($query);
-            $stmt->bindParam(':invoice_number', $invoice_number);
-            $stmt->bindParam(':user_id', $user_id);
+            $stmt->bindParam(':invoice_number', $invoiceNumber);
+            $stmt->bindParam(':user_id', $userId);
             $stmt->bindParam(':client_id', $data['client_id']);
             $stmt->bindParam(':total', $data['total']);
             $stmt->bindParam(':subtotal', $data['subtotal']);
@@ -229,36 +221,40 @@ class Sale
             $stmt->bindParam(':payment_method', $data['payment_method']);
             $stmt->execute();
 
-            $sale_id = $this->conn->lastInsertId();
+            $saleId = $this->conn->lastInsertId();
 
-            // Insertar detalles de venta
+            // Insertar detalles y actualizar stock
             foreach ($data['items'] as $item) {
-                $query = "INSERT INTO " . $this->details_table . " 
-                      (sale_id, product_id, quantity, price, subtotal) 
-                      VALUES 
-                      (:sale_id, :product_id, :quantity, :price, :subtotal)";
+                $detailQuery = "INSERT INTO " . $this->details_table . " 
+                            (sale_id, product_id, quantity, price, subtotal) 
+                            VALUES 
+                            (:sale_id, :product_id, :quantity, :price, :subtotal)";
 
-                $stmt = $this->conn->prepare($query);
-                $stmt->bindParam(':sale_id', $sale_id);
-                $stmt->bindParam(':product_id', $item['product_id']);
-                $stmt->bindParam(':quantity', $item['quantity']);
-                $stmt->bindParam(':price', $item['price']);
-                $stmt->bindParam(':subtotal', $item['subtotal']);
-                $stmt->execute();
+                $detailStmt = $this->conn->prepare($detailQuery);
+                $detailStmt->bindParam(':sale_id', $saleId);
+                $detailStmt->bindParam(':product_id', $item['product_id']);
+                $detailStmt->bindParam(':quantity', $item['quantity']);
+                $detailStmt->bindParam(':price', $item['price']);
+                $detailStmt->bindParam(':subtotal', $item['subtotal']);
+                $detailStmt->execute();
 
                 // Actualizar stock
-                $query = "UPDATE products SET stock = stock - :quantity WHERE id = :id";
-                $stmt = $this->conn->prepare($query);
-                $stmt->bindParam(':quantity', $item['quantity']);
-                $stmt->bindParam(':id', $item['product_id']);
-                $stmt->execute();
+                $stockQuery = "UPDATE products SET stock = stock - :quantity WHERE id = :id";
+                $stockStmt = $this->conn->prepare($stockQuery);
+                $stockStmt->bindParam(':quantity', $item['quantity']);
+                $stockStmt->bindParam(':id', $item['product_id']);
+                $stockStmt->execute();
             }
 
             $this->conn->commit();
+
+            // Actualizar caja
+            $this->updateCashRegister($saleId, $data['payment_method'], $data['total']);
+
             return [
                 'success' => true,
-                'sale_id' => $sale_id,
-                'invoice_number' => $invoice_number
+                'sale_id' => $saleId,
+                'invoice_number' => $invoiceNumber
             ];
         } catch (Exception $e) {
             $this->conn->rollBack();
@@ -270,6 +266,41 @@ class Sale
         }
     }
 
+    private function updateCashRegister($saleId, $paymentMethod, $amount)
+    {
+        try {
+            $query = "SELECT id FROM cash_register WHERE status = 'open' AND CAST(opening_date AS DATE) = CAST(GETDATE() AS DATE)";
+            $stmt = $this->conn->prepare($query);
+            $stmt->execute();
+            $cashier = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($cashier) {
+                $field = '';
+                switch ($paymentMethod) {
+                    case 'cash':
+                        $field = 'cash_sales';
+                        break;
+                    case 'card':
+                        $field = 'card_sales';
+                        break;
+                    case 'transfer':
+                        $field = 'transfer_sales';
+                        break;
+                    default:
+                        return;
+                }
+
+                $update = "UPDATE cash_register SET $field = $field + :amount WHERE id = :id";
+                $updateStmt = $this->conn->prepare($update);
+                $updateStmt->bindParam(':amount', $amount);
+                $updateStmt->bindParam(':id', $cashier['id']);
+                $updateStmt->execute();
+                error_log("Caja actualizada: $field + $amount");
+            }
+        } catch (Exception $e) {
+            error_log("Error al actualizar caja: " . $e->getMessage());
+        }
+    }
 
     /**
      * Generar número de factura
